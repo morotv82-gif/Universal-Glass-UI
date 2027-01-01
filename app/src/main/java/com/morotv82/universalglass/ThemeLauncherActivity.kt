@@ -45,7 +45,6 @@ class ThemeLauncherActivity:ComponentActivity(){
  val studioLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){themeId=prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios")}
  val openStudio={studioLauncher.launch(Intent(context,ThemeStudioActivity::class.java))}
  val theme=ThemeCatalog.get(themeId)
- val filteredApps=remember(apps,searchQuery){apps.filter{it.loadLabel(context.packageManager).toString().contains(searchQuery.trim(),ignoreCase=true)}}
  val apps=remember{
   val intent=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
   val results: List<ResolveInfo> =if(android.os.Build.VERSION.SDK_INT>=33)
@@ -56,6 +55,7 @@ class ThemeLauncherActivity:ComponentActivity(){
   }
   results.sortedBy{it.loadLabel(context.packageManager).toString().lowercase()}
  }
+ val filteredApps=remember(apps,searchQuery){apps.filter{it.loadLabel(context.packageManager).toString().contains(searchQuery.trim(),ignoreCase=true)}}
  MaterialTheme(colorScheme=darkColorScheme(background=theme.background,surface=theme.surface,primary=theme.accent,onBackground=Color.White,onSurface=Color.White)){
   Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(theme.background,theme.surface.copy(alpha=0.95f)))).padding(horizontal=16.dp,vertical=12.dp)){
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
