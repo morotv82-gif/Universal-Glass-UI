@@ -250,6 +250,23 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
  }
 }
 
+private fun centerCropToAspect(source: Bitmap, targetAspect: Float): Bitmap {
+ if (targetAspect <= 0f) return source
+ val sourceAspect = source.width.toFloat() / source.height.toFloat()
+ val cropWidth: Int
+ val cropHeight: Int
+ if (sourceAspect > targetAspect) {
+  cropHeight = source.height
+  cropWidth = (source.height * targetAspect).toInt().coerceIn(1, source.width)
+ } else {
+  cropWidth = source.width
+  cropHeight = (source.width / targetAspect).toInt().coerceIn(1, source.height)
+ }
+ val left = (source.width - cropWidth) / 2
+ val top = (source.height - cropHeight) / 2
+ return Bitmap.createBitmap(source, left, top, cropWidth, cropHeight)
+}
+
 private fun decodePreviewBitmap(context: Context, uri: Uri): Bitmap? = runCatching {
  val resolver = context.contentResolver
  val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
