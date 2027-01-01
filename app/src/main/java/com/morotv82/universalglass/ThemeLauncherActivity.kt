@@ -113,7 +113,7 @@ class ThemeLauncherActivity:ComponentActivity(){
 }
 @Composable private fun LauncherAppItem(app:ResolveInfo,theme:DeviceTheme,iconPack:String?,pinned:Boolean,onPin:(String)->Unit){
  val context=LocalContext.current
- val icon=remember(app.activityInfo.packageName,app.activityInfo.name){
+ val icon=remember(app.activityInfo.packageName,app.activityInfo.name,iconPack){
   runCatching{
    val drawable=IconPackRepository.iconFor(context,iconPack,app.activityInfo.packageName,app.activityInfo.name)?:app.loadIcon(context.packageManager)
    val width=drawable.intrinsicWidth.coerceIn(1,192)
