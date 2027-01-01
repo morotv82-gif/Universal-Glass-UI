@@ -17,3 +17,12 @@
 2. Add searchable app drawer, dock pinning, wallpaper integration and editable grid.
 3. Add icon-pack import through supported launcher/icon-pack contracts.
 4. Add optional notification and widget surfaces with explicit consent.
+
+
+## Opt-in notification center
+
+- An app-owned notification inbox is available through `ThemeNotificationCenterActivity`.
+- Reading notifications requires the user to explicitly enable the listener from Android's Notification Access settings; the app does not grant itself access.
+- The listener excludes ongoing notifications and keeps a minimal in-memory snapshot (app label, title, text, timestamp, notification key). It does not persist notification content to disk.
+- Access can be revoked at any time from system settings. OEM restrictions may affect listener delivery.
+- This is an app-owned view, not a replacement for the system notification shade or lock-screen notifications.
