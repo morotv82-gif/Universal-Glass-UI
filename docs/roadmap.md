@@ -26,8 +26,10 @@
 ## Phase 3 — Wallpaper Studio
 - [x] Add initial visual preview screen.
 - [x] Implement Photo Picker image import and preview crop modes.
-- [ ] Implement layered wallpaper composition and foreground/background depth separation.
-- [ ] Evaluate local segmentation engines and model licenses.
+- [x] Integrate Google ML Kit Subject Segmentation for foreground/background separation.
+- [x] Generate a static layered composite with softened background and crisp foreground.
+- [ ] Add depth-strength controls and optimize bitmap memory for large source images.
+- [ ] Evaluate model availability and quality across OEMs and Play services configurations.
 - [x] Apply selected image as system wallpaper through WallpaperManager.
 
 ## Phase 4 — System integrations
