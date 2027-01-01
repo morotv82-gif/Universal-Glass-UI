@@ -3,7 +3,7 @@
 ## Test layers
 1. Unit tests: design tokens, capability decisions, permission-state mapping, wallpaper geometry and fallback selection.
 2. Compose UI tests: layout, accessibility semantics, navigation, dynamic type and light/dark themes.
-3. Instrumentation tests: Photo Picker import/export, app widgets, Quick Settings tile lifecycle and notification-listener opt-in.
+3. Instrumentation tests: Photo Picker import and URI read, wallpaper apply, Quick Settings tile discovery/click/lifecycle, app widgets and notification-listener opt-in.
 4. Device tests: OEM behavior, rendering performance, memory, battery and lifecycle.
 5. Release tests: clean install, upgrade, uninstall, permission revocation, data clearing and offline operation.
 
@@ -16,6 +16,8 @@
 - Reduced-motion setting and battery-saver state reduce or disable nonessential animation.
 - No persistent foreground service for decorative effects.
 - Core UI and wallpaper composition work offline.
+- Wallpaper import works without broad media-library permission; invalid image URIs show a recoverable error.
+- Quick Settings tile launches the app-owned control center on Android 8.0+ and is never represented as a replacement for OEM SystemUI.
 
 ## Performance targets (initial engineering targets; to be validated)
 - 60 FPS target on the reference device for primary app-owned UI.
