@@ -1,5 +1,8 @@
 package com.morotv82.universalglass
 import android.content.Intent
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
@@ -11,6 +14,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -39,9 +43,18 @@ class ThemeLauncherActivity:ComponentActivity(){
 }
 @Composable private fun LauncherHome(){
  val context=LocalContext.current
+ val widgetHost=remember{AppWidgetHost(context,2048)}
+ val widgetManager=remember{AppWidgetManager.getInstance(context)}
  val prefs=remember{context.getSharedPreferences(ThemeCatalog.PREFS,android.content.Context.MODE_PRIVATE)}
  var themeId by remember{mutableStateOf(prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios"))}
  var searchQuery by remember{mutableStateOf("")}
+ var widgetIds by remember{mutableStateOf(prefs.getString("launcher_widget_ids","").orEmpty().split(",").mapNotNull{it.toIntOrNull()})}
+ val widgetPicker=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){result->
+  val id=result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,-1)?:-1
+  if(result.resultCode==android.app.Activity.RESULT_OK && id>=0){widgetIds=(widgetIds+id).distinct();prefs.edit().putString("launcher_widget_ids",widgetIds.joinToString(",")).apply()}
+  else if(id>=0)widgetHost.deleteAppWidgetId(id)
+ }
+ DisposableEffect(widgetHost){runCatching{widgetHost.startListening()};onDispose{runCatching{widgetHost.stopListening()}}}
  val studioLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){themeId=prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios")}
  val openStudio={studioLauncher.launch(Intent(context,ThemeStudioActivity::class.java))}
  val theme=ThemeCatalog.get(themeId)
@@ -63,9 +76,21 @@ class ThemeLauncherActivity:ComponentActivity(){
      Text(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),color=Color.White,fontSize=38.sp,fontWeight=FontWeight.Light)
      Text(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM")),color=Color.White.copy(alpha=0.72f),fontSize=12.sp)
     }
-    TextButton(onClick=openStudio){Text("الثيمات",color=theme.accent)}
+    Column(horizontalAlignment=Alignment.End){TextButton(onClick={val id=widgetHost.allocateAppWidgetId();widgetPicker.launch(Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id))}){Text("+ ويدجت",color=theme.accent)};TextButton(onClick=openStudio){Text("الثيمات",color=theme.accent)}}
    }
-   Spacer(Modifier.height(20.dp))
+   Spacer(Modifier.height(12.dp))
+   if(widgetIds.isNotEmpty()){
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+     widgetIds.forEach{widgetId->
+      val info=remember(widgetId){widgetManager.getAppWidgetInfo(widgetId)}
+      if(info!=null)Box(Modifier.weight(1f).height(150.dp).clip(RoundedCornerShape(20.dp)).background(theme.surface.copy(alpha=0.75f))){
+       AndroidView(factory={widgetHost.createView(context,widgetId,info).apply{setAppWidget(widgetId,info)}},modifier=Modifier.fillMaxSize())
+      }
+     }
+    }
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End){TextButton(onClick={widgetIds.lastOrNull()?.let{widgetHost.deleteAppWidgetId(it);widgetIds=widgetIds.dropLast(1);prefs.edit().putString("launcher_widget_ids",widgetIds.joinToString(",")).apply()}}){Text("إزالة آخر ويدجت",color=theme.accent)}}
+   }
+   Spacer(Modifier.height(8.dp))
    Text("تطبيقاتك",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
    Spacer(Modifier.height(8.dp))
    OutlinedTextField(value=searchQuery,onValueChange={searchQuery=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("ابحث عن تطبيق",color=Color.White.copy(alpha=0.55f))},textStyle=androidx.compose.ui.text.TextStyle(color=Color.White,fontSize=14.sp),colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=theme.accent,unfocusedBorderColor=theme.surface,focusedTextColor=Color.White,unfocusedTextColor=Color.White))
