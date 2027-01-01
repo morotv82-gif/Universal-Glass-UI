@@ -3,6 +3,7 @@ package com.morotv82.universalglass
 import android.os.Bundle
 import android.os.Build
 import android.Manifest
+import android.content.Intent
 import android.app.NotificationManager
 import android.app.WallpaperManager
 import android.content.pm.PackageManager
