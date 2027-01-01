@@ -26,3 +26,8 @@
 - The listener excludes ongoing notifications and keeps a minimal in-memory snapshot (app label, title, text, timestamp, notification key). It does not persist notification content to disk.
 - Access can be revoked at any time from system settings. OEM restrictions may affect listener delivery.
 - This is an app-owned view, not a replacement for the system notification shade or lock-screen notifications.
+
+
+## Launcher app search
+
+The home launcher includes a live, case-insensitive app-label filter over launchable activities. It filters the visible grid locally and does not transmit installed-app names or search terms. Android package visibility remains limited to launcher activities declared by the manifest query.
