@@ -1,10 +1,14 @@
 package com.morotv82.universalglass
 
 import android.os.Bundle
+import android.os.Build
 import android.app.WallpaperManager
+import android.app.StatusBarManager
+import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.drawable.Icon
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -306,6 +310,8 @@ private fun SettingsScreen(
  blur: Float, onBlur: (Float) -> Unit, glow: Boolean, onGlow: (Boolean) -> Unit,
  motion: Boolean, onMotion: (Boolean) -> Unit
 ) {
+ val context = LocalContext.current
+ var tileStatus by remember { mutableStateOf("تگدر تضيف اختصار مركز التحكم إلى لوحة الإعدادات السريعة.") }
  LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
   item { Text("تخصيص الواجهة", color = GlassTokens.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Bold) }
   item {
@@ -325,6 +331,40 @@ private fun SettingsScreen(
    GlassCard(Modifier.fillMaxWidth(), 18.dp, blur, glow) {
     Text("معاينة مباشرة للمظهر", color = GlassTokens.TextPrimary, fontWeight = FontWeight.SemiBold)
     Text("تتغير شفافية السطح وحدوده حسب الإعدادات أعلاه.", color = GlassTokens.TextSecondary, fontSize = 11.sp)
+   }
+  }
+  item {
+   GlassCard(Modifier.fillMaxWidth(), 18.dp) {
+    Text("مركز التحكم السريع", color = GlassTokens.TextPrimary, fontWeight = FontWeight.SemiBold)
+    Spacer(Modifier.height(8.dp))
+    Text(tileStatus, color = GlassTokens.TextSecondary, fontSize = 11.sp, lineHeight = 17.sp)
+    Spacer(Modifier.height(10.dp))
+    Button(onClick = {
+     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      val manager = context.getSystemService(StatusBarManager::class.java)
+      if (manager == null) {
+       tileStatus = "النظام ما وفر خدمة إضافة الاختصار."
+      } else {
+       manager.requestAddTileService(
+        ComponentName(context, GlassControlTileService::class.java),
+        "Glass Control",
+        Icon.createWithResource(context, R.drawable.ic_glass_tile),
+        context.mainExecutor
+       ) { result ->
+        tileStatus = when (result) {
+         StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> "تمت إضافة Glass Control إلى اللوحة."
+         StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> "الاختصار موجود مسبقاً باللوحة."
+         StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> "ما تمت الإضافة. تگدر تضيفه يدوياً من تعديل لوحة الاختصارات."
+         else -> "النظام ما كمل طلب الإضافة؛ جرّب الإضافة اليدوية من لوحة الاختصارات."
+        }
+       }
+      }
+     } else {
+      tileStatus = "افتح لوحة الإعدادات السريعة، اختَر تعديل، وأضف Glass Control يدوياً."
+     }
+    }, modifier = Modifier.fillMaxWidth()) {
+     Text("إضافة إلى لوحة الاختصارات")
+    }
    }
   }
   item {
