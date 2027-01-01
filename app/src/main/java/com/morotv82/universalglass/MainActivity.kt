@@ -62,7 +62,7 @@ private fun GlassApp() {
  var blur by remember { mutableFloatStateOf(preferences.getFloat("glass_strength", 0.55f)) }
  var glow by remember { mutableStateOf(preferences.getBoolean("glow_enabled", true)) }
  var motion by remember { mutableStateOf(preferences.getBoolean("motion_enabled", true)) }
- var wallpaperUri by remember { mutableStateOf<Uri?>(null) }
+ var wallpaperUri by rememberSaveable { mutableStateOf<Uri?>(null) }
  MaterialTheme(colorScheme = darkColorScheme(
   background = GlassTokens.Background, surface = GlassTokens.Surface,
   primary = GlassTokens.Accent, onBackground = GlassTokens.TextPrimary,
@@ -198,10 +198,13 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
   onPick(uri)
   status = if (uri == null) "ما تم اختيار صورة." else "تم اختيار الصورة؛ المعالجة محلية داخل التطبيق."
  }
- val bitmap by produceState<Bitmap?>(initialValue = null, selectedUri) {
+ val bitmapResult by produceState<Result<Bitmap?>?>(initialValue = null, selectedUri) {
   value = null
-  if (selectedUri != null) value = withContext(Dispatchers.IO) { decodePreviewBitmap(context, selectedUri) }
+  if (selectedUri != null) {
+   value = withContext(Dispatchers.IO) { runCatching { decodePreviewBitmap(context, selectedUri) } }
+  }
  }
+ val bitmap = bitmapResult?.getOrNull()
  Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
   Text("استوديو الخلفيات", color = GlassTokens.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Bold)
   Text("اختيار صورة، معاينة قصّها، ثم تطبيقها كخلفية النظام.", color = GlassTokens.TextSecondary, fontSize = 12.sp)
@@ -220,8 +223,9 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
      Spacer(Modifier.height(8.dp))
      Text("صورتك راح تظهر هنا", color = GlassTokens.TextSecondary, fontSize = 12.sp)
     }
-    bitmap == null -> CircularProgressIndicator(color = GlassTokens.Accent)
-    else -> Image(bitmap = bitmap!!.asImageBitmap(), contentDescription = "معاينة الخلفية المختارة",
+    bitmapResult == null -> CircularProgressIndicator(color = GlassTokens.Accent)
+    bitmap == null -> Text("ما قدرنا نقرأ الصورة. جرّب صورة ثانية.", color = GlassTokens.TextSecondary, fontSize = 12.sp)
+    else -> Image(bitmap = bitmap.asImageBitmap(), contentDescription = "معاينة الخلفية المختارة",
      modifier = Modifier.fillMaxSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
    }
   }
