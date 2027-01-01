@@ -74,7 +74,7 @@ class ThemeLauncherActivity:ComponentActivity(){
     horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
     Text("⌕",color=theme.accent,fontSize=24.sp)
     Text("بحث التطبيقات",color=Color.White.copy(alpha=0.8f),fontSize=13.sp)
-    TextButton(onClick=onOpenStudio){Text("تخصيص",color=theme.accent)}
+    TextButton(onClick=openStudio){Text("تخصيص",color=theme.accent)}
    }
   }
  }
