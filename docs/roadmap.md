@@ -4,22 +4,27 @@
 - [x] Define rootless scope and non-goals.
 - [x] Define capability-based compatibility policy.
 - [x] Define module boundaries and initial test plan.
-- [ ] Validate API constraints against official Android documentation.
-- [ ] Select minimum supported API and pin a compatible build toolchain.
+- [x] Validate initial API constraints against official Android documentation.
+- [x] Select minimum API and a conservative, pinned build toolchain for Alpha 0.1.
 
 ## Phase 1 — Build foundation
-- [ ] Create Gradle multi-module Android project.
-- [ ] Add CI build and static checks.
-- [ ] Add app shell, navigation and diagnostics.
-- [ ] Add design tokens and accessibility baseline.
+- [x] Create Gradle multi-module Android project.
+- [x] Add CI debug build and unit-test workflow.
+- [x] Add app shell, navigation and diagnostics prototype.
+- [x] Add design tokens and initial glass surfaces.
+- [ ] Obtain a successful CI build and inspect build/test output.
+- [ ] Install and smoke-test on Poco X6 Pro.
 
 ## Phase 2 — Glass UI MVP
-- [ ] Implement reusable glass surfaces with blur and fallback.
-- [ ] Implement control-center screen and configurable cards.
-- [ ] Add theme editor and motion controls.
+- [x] Implement reusable translucent glass surfaces and contrast-aware fallback.
+- [x] Implement initial app-owned control-center screen and local demo cards.
+- [x] Add initial theme controls for glass intensity, glow and motion preference.
+- [ ] Connect theme controls to persistent settings.
+- [ ] Implement measured blur/effect selection and accessibility tuning.
 - [ ] Profile on Poco X6 Pro.
 
 ## Phase 3 — Wallpaper Studio
+- [x] Add initial visual preview screen.
 - [ ] Implement Photo Picker import and crop.
 - [ ] Implement layered wallpaper composition.
 - [ ] Evaluate local segmentation engines and model licenses.
@@ -29,6 +34,7 @@
 - [ ] Add official Quick Settings tile.
 - [ ] Add optional notification listener with privacy controls.
 - [ ] Add widgets.
+- [ ] Implement only system actions exposed through documented APIs/intents.
 - [ ] Test permission revocation and OEM differences.
 
 ## Phase 5 — Beta and release
