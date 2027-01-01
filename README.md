@@ -2,7 +2,7 @@
 
 A rootless, cross-version Android customization app focused on a polished glass UI and safe integration with public Android APIs.
 
-> **Status: Alpha 0.1 debug build verified.** The app shell, persistent appearance settings, Photo Picker import, wallpaper preview/crop, system wallpaper application and Quick Settings tile are committed. GitHub Actions built the debug APK and unit tests passed. Physical-device testing is still pending.
+> **Status: Alpha 0.1 debug build verified.** The app shell, persistent appearance settings, Photo Picker import, wallpaper preview/crop, system wallpaper application, Quick Settings tile and first real system control actions are committed. GitHub Actions built the debug APK and unit tests passed. Physical-device testing is still pending.
 
 ## Goals
 - Liquid Glass-inspired design system with accessible blur and translucent fallbacks.
@@ -31,7 +31,7 @@ Poco X6 Pro, Android 16, HyperOS 3.0.305.0.WNLMIXM.C11. This is a test target on
 After installing the app, open Settings → **إضافة إلى لوحة الاختصارات** and approve the Android system prompt. On Android versions before 13, open Quick Settings → Edit and add **Glass Control** manually. Tapping the tile opens the app-owned control center.
 
 ## Important prototype limits
-The Quick Settings tile opens the app-owned control center; the cards inside it are still local UI demonstrations and do not change Wi-Fi, Bluetooth, flashlight or Do Not Disturb system state. Wallpaper Studio imports a user-selected image and can apply a centered screen-aspect crop as the system wallpaper. Depth segmentation and subject-aware foreground separation are not implemented yet; crop mode previews and applies a centered screen-aspect crop. Notification access is not requested. The app cannot replace OEM SystemUI or the secure lock screen.
+The Quick Settings tile opens the app-owned control center. Wi-Fi and Bluetooth tiles open the corresponding Android settings surfaces (Android restricts direct third-party toggling). Flashlight control uses the camera permission and CameraManager. Do Not Disturb uses the special notification-policy access granted by the user in Android settings. Wallpaper Studio imports a user-selected image and can apply a centered screen-aspect crop as the system wallpaper. Depth segmentation and subject-aware foreground separation are not implemented yet; crop mode previews and applies a centered screen-aspect crop. Notification access is not requested. The app cannot replace OEM SystemUI or the secure lock screen.
 
 ## Documentation
 - [Requirements](docs/requirements.md)
