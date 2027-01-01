@@ -41,9 +41,11 @@ class ThemeLauncherActivity:ComponentActivity(){
  val context=LocalContext.current
  val prefs=remember{context.getSharedPreferences(ThemeCatalog.PREFS,android.content.Context.MODE_PRIVATE)}
  var themeId by remember{mutableStateOf(prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios"))}
+ var searchQuery by remember{mutableStateOf("")}
  val studioLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){themeId=prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios")}
  val openStudio={studioLauncher.launch(Intent(context,ThemeStudioActivity::class.java))}
  val theme=ThemeCatalog.get(themeId)
+ val filteredApps=remember(apps,searchQuery){apps.filter{it.loadLabel(context.packageManager).toString().contains(searchQuery.trim(),ignoreCase=true)}}
  val apps=remember{
   val intent=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
   val results: List<ResolveInfo> =if(android.os.Build.VERSION.SDK_INT>=33)
@@ -65,15 +67,17 @@ class ThemeLauncherActivity:ComponentActivity(){
    }
    Spacer(Modifier.height(20.dp))
    Text("تطبيقاتك",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
-   Spacer(Modifier.height(12.dp))
+   Spacer(Modifier.height(8.dp))
+   OutlinedTextField(value=searchQuery,onValueChange={searchQuery=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("ابحث عن تطبيق",color=Color.White.copy(alpha=0.55f))},textStyle=androidx.compose.ui.text.TextStyle(color=Color.White,fontSize=14.sp),colors=OutlinedTextFieldDefaults.colors(focusedBorderColor=theme.accent,unfocusedBorderColor=theme.surface,focusedTextColor=Color.White,unfocusedTextColor=Color.White))
+   Spacer(Modifier.height(10.dp))
    LazyVerticalGrid(columns=GridCells.Fixed(theme.columns),modifier=Modifier.weight(1f),contentPadding=PaddingValues(bottom=16.dp),
     verticalArrangement=Arrangement.spacedBy(18.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-    items(apps,key={it.activityInfo.packageName+"/"+it.activityInfo.name}){app->LauncherAppItem(app,theme)}
+    items(filteredApps,key={it.activityInfo.packageName+"/"+it.activityInfo.name}){app->LauncherAppItem(app,theme)}
    }
    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(theme.surface.copy(alpha=0.88f)).padding(horizontal=18.dp,vertical=12.dp),
     horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
     Text("⌕",color=theme.accent,fontSize=24.sp)
-    Text("بحث التطبيقات",color=Color.White.copy(alpha=0.8f),fontSize=13.sp)
+    Text(if(searchQuery.isBlank())"كل التطبيقات: ${apps.size}" else "النتائج: ${filteredApps.size}",color=Color.White.copy(alpha=0.8f),fontSize=13.sp)
     TextButton(onClick=openStudio){Text("تخصيص",color=theme.accent)}
    }
   }
