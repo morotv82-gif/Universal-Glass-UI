@@ -12,7 +12,7 @@
 - [x] Add CI debug build and unit-test workflow.
 - [x] Add app shell, navigation and diagnostics prototype.
 - [x] Add design tokens and initial glass surfaces.
-- [ ] Obtain a successful CI build and inspect build/test output (workflow is configured; run result not yet available).
+- [x] Obtain a successful CI debug build and inspect build/test output (workflow run #48 succeeded).
 - [ ] Install and smoke-test on Poco X6 Pro.
 
 ## Phase 2 — Glass UI MVP
