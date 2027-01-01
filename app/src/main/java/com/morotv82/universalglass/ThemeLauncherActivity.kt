@@ -56,7 +56,7 @@ class ThemeLauncherActivity:ComponentActivity(){
   else if(id>=0)widgetHost.deleteAppWidgetId(id)
  }
  DisposableEffect(widgetHost){runCatching{widgetHost.startListening()};onDispose{runCatching{widgetHost.stopListening()}}}
- val studioLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){themeId=prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios")}
+ var activeIconPack by remember{mutableStateOf(prefs.getString("active_icon_pack",null))}\n val studioLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){themeId=prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios");activeIconPack=prefs.getString("active_icon_pack",null)}
  val openStudio={studioLauncher.launch(Intent(context,ThemeStudioActivity::class.java))}
  val theme=ThemeCatalog.get(themeId)\n val activeIconPack=prefs.getString("active_icon_pack",null)
  val apps=remember{
