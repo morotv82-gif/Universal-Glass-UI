@@ -35,8 +35,8 @@ class ThemeStudioActivity:ComponentActivity(){
  val context=androidx.compose.ui.platform.LocalContext.current
  val prefs=remember{context.getSharedPreferences(ThemeCatalog.PREFS,android.content.Context.MODE_PRIVATE)}
  var selected by remember{mutableStateOf(prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios")?:"ios")}
- var message by remember{mutableStateOf("اختَر ثيم، طبّقه، وبعدها فعّل اللانچر من إعدادات الشاشة الرئيسية.")}
- MaterialTheme(colorScheme=darkColorScheme(background=Color(0xFF0D1422),surface=Color(0xFF172337),primary=Color(0xFF8DDCFF))){
+ var message by remember{mutableStateOf("اختَر ثيم، طبّقه، وبعدها فعّل اللانچر من إعدادات الشاشة الرئيسية.")}\n var showIconPacks by remember{mutableStateOf(false)}\n var installedPacks by remember{mutableStateOf(IconPackRepository.discover(context))}\n var activePack by remember{mutableStateOf(prefs.getString("active_icon_pack","")?:"")}
+ if(showIconPacks)AlertDialog(onDismissRequest={showIconPacks=false},title={Text("حزم الأيقونات المتوافقة")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("الحزم المثبتة والمتوافقة مع معايير ADW / Nova / Tesla فقط تظهر هنا.");TextButton(onClick={activePack="";prefs.edit().remove("active_icon_pack").apply();showIconPacks=false;message="تم الرجوع إلى أيقونات التطبيقات الأصلية."){Text("استخدام الأيقونات الأصلية")};installedPacks.forEach{pack->TextButton(onClick={activePack=pack.packageName;prefs.edit().putString("active_icon_pack",pack.packageName).apply();showIconPacks=false;message="تم اختيار حزمة "+pack.label+". افتح اللانچر لمعاينة الأيقونات."){Text(pack.label)}};if(installedPacks.isEmpty())Text("ما لقينا حزم أيقونات متوافقة مثبتة حالياً.")}},confirmButton={TextButton(onClick={showIconPacks=false}){Text("إغلاق")}})\n MaterialTheme(colorScheme=darkColorScheme(background=Color(0xFF0D1422),surface=Color(0xFF172337),primary=Color(0xFF8DDCFF))){
   LazyColumn(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF0A1220),Color(0xFF1B2940)))),
    contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
    item{
@@ -73,7 +73,7 @@ class ThemeStudioActivity:ComponentActivity(){
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xAA172337)).padding(16.dp)){
      Text(message,color=Color(0xFFB8C5D8),fontSize=12.sp,lineHeight=18.sp)
      Spacer(Modifier.height(12.dp))
-     Button(onClick=onSetLauncher,modifier=Modifier.fillMaxWidth()){Text("تعيين Universal Launcher كالشاشة الرئيسية")}
+     OutlinedButton(onClick={installedPacks=IconPackRepository.discover(context);showIconPacks=true},modifier=Modifier.fillMaxWidth()){Text("اختيار حزمة الأيقونات"+if(activePack.isBlank())" (الأصلية)" else " (مخصصة)") }\n     Button(onClick=onSetLauncher,modifier=Modifier.fillMaxWidth()){Text("تعيين Universal Launcher كالشاشة الرئيسية")}
      OutlinedButton(onClick=onOpenLauncher,modifier=Modifier.fillMaxWidth()){Text("معاينة اللانچر")}
      OutlinedButton(onClick=onOpenNotifications,modifier=Modifier.fillMaxWidth()){Text("فتح مركز الإشعارات الخاص بالثيم")}
     }
