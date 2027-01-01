@@ -230,8 +230,12 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
    FilterChip(selected = !crop, onClick = { crop = false }, label = { Text("إظهار الصورة كاملة") })
   }
   Button(onClick = {
-   val image = bitmap
-   if (image == null) status = "اختَر صورة صالحة أولاً." else {
+   val source = bitmap
+   if (source == null) status = "اختَر صورة صالحة أولاً." else {
+    val image = if (crop) centerCropToAspect(
+     source, context.resources.displayMetrics.widthPixels.toFloat() /
+      context.resources.displayMetrics.heightPixels.toFloat()
+    ) else source
     applying = true
     status = "جارٍ تطبيق الخلفية..."
     scope.launch {
