@@ -12,7 +12,7 @@ object CapabilityReport {
    "Android exposes the tile API; this app's TileService is not implemented yet and would not replace the system shade."),
   Capability("notification_access", "Notification companion", CapabilityState.PERMISSION_REQUIRED,
    "Not enabled in this prototype. Future integration requires explicit approval in Android settings."),
-  Capability("wallpaper_picker", "Wallpaper export", CapabilityState.SUPPORTED,
-   "Android provides a wallpaper handoff; this app's image export pipeline is not implemented yet.")
+  Capability("wallpaper_apply", "Apply system wallpaper", CapabilityState.SUPPORTED,
+   "Wallpaper Studio can apply the selected image using WallpaperManager; lock-screen-only targeting is not implemented.")
  )
 }
