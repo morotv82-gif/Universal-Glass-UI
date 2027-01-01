@@ -15,6 +15,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.drawable.Icon
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -50,6 +52,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import com.morotv82.universalglass.compat.CapabilityReport
 import com.morotv82.universalglass.compat.CapabilityState
 import com.morotv82.universalglass.designsystem.GlassTokens
@@ -318,7 +323,10 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
  var crop by remember { mutableStateOf(true) }
  var status by remember { mutableStateOf("اختَر صورة للبدء. ما نطلب صلاحية المعرض بالكامل.") }
  var applying by remember { mutableStateOf(false) }
+ var segmenting by remember { mutableStateOf(false) }
+ var depthBitmap by remember(selectedUri) { mutableStateOf<Bitmap?>(null) }
  val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+  depthBitmap = null
   onPick(uri)
   status = if (uri == null) "ما تم اختيار صورة." else "تم اختيار الصورة؛ المعالجة محلية داخل التطبيق."
  }
@@ -329,14 +337,20 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
   }
  }
  val bitmap = bitmapResult?.getOrNull()
+ val preview = depthBitmap ?: bitmap
+
  Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
   Text("استوديو الخلفيات", color = GlassTokens.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-  Text("اختيار صورة، معاينة قصّها، ثم تطبيقها كخلفية النظام.", color = GlassTokens.TextSecondary, fontSize = 12.sp)
+  Text("افصل العنصر الأمامي بالذكاء الاصطناعي واصنع خلفية بطبقات وعمق بصري.", color = GlassTokens.TextSecondary, fontSize = 12.sp)
   Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
    Button(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
     Text(if (selectedUri == null) "اختيار صورة" else "تغيير الصورة")
    }
-   if (selectedUri != null) OutlinedButton(onClick = { onPick(null); status = "تم إلغاء اختيار الصورة." }) { Text("إزالة") }
+   if (selectedUri != null) OutlinedButton(onClick = {
+    depthBitmap = null
+    onPick(null)
+    status = "تم إلغاء اختيار الصورة."
+   }) { Text("إزالة") }
   }
   Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(24.dp))
    .background(Color(0xFF111A2B)).border(1.dp, GlassTokens.Outline, RoundedCornerShape(24.dp)),
@@ -347,18 +361,65 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
      Spacer(Modifier.height(8.dp))
      Text("صورتك راح تظهر هنا", color = GlassTokens.TextSecondary, fontSize = 12.sp)
     }
-    bitmapResult == null -> CircularProgressIndicator(color = GlassTokens.Accent)
+    bitmapResult == null || segmenting -> CircularProgressIndicator(color = GlassTokens.Accent)
     bitmap == null -> Text("ما قدرنا نقرأ الصورة. جرّب صورة ثانية.", color = GlassTokens.TextSecondary, fontSize = 12.sp)
-    else -> Image(bitmap = bitmap.asImageBitmap(), contentDescription = "معاينة الخلفية المختارة",
-     modifier = Modifier.fillMaxSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
+    preview != null -> Image(bitmap = preview.asImageBitmap(), contentDescription = "معاينة الخلفية", modifier = Modifier.fillMaxSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
    }
   }
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
    FilterChip(selected = crop, onClick = { crop = true }, label = { Text("ملء الشاشة / قص") })
    FilterChip(selected = !crop, onClick = { crop = false }, label = { Text("إظهار الصورة كاملة") })
   }
+  OutlinedButton(
+   onClick = {
+    val source = bitmap
+    if (source == null || segmenting) return@OutlinedButton
+    segmenting = true
+    status = "جارٍ تهيئة نموذج فصل العناصر. أول تشغيل قد يحتاج تنزيل النموذج عبر Google Play services..."
+    val segmenter = SubjectSegmentation.getClient(
+     SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()
+    )
+    segmenter.getInitTask()
+     .addOnSuccessListener {
+      segmenter.process(InputImage.fromBitmap(source, 0))
+       .addOnSuccessListener { result ->
+        val foreground = result.foregroundBitmap
+        if (foreground == null) {
+         status = "النموذج اشتغل لكن ما رجّع طبقة أمامية. جرّب صورة أوضح وبحجم 512×512 أو أكبر."
+         segmenting = false
+         segmenter.close()
+        } else {
+         scope.launch {
+          val composed = withContext(Dispatchers.Default) {
+           createDepthComposite(source, foreground)
+          }
+          depthBitmap = composed
+          status = "تم فصل العنصر الأمامي وإنشاء طبقة خلفية ضبابية. تگدر هسه تطبق النتيجة."
+          segmenting = false
+          segmenter.close()
+         }
+        }
+       }
+       .addOnFailureListener { error ->
+        status = "فشل فصل العناصر: ${error.localizedMessage ?: "تحقق من Google Play services واتصال الإنترنت لأول تنزيل، ثم أعد المحاولة."}"
+        segmenting = false
+        segmenter.close()
+       }
+     }
+     .addOnFailureListener { error ->
+      status = "النموذج غير جاهز: ${error.localizedMessage ?: "تأكد من تحديث Google Play services واتصال الإنترنت ثم أعد المحاولة."}"
+      segmenting = false
+      segmenter.close()
+     }
+   },
+   enabled = bitmap != null && !segmenting,
+   modifier = Modifier.fillMaxWidth()
+  ) {
+   if (segmenting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+   else Text(if (depthBitmap == null) "فصل العنصر وإضافة تأثير العمق" else "إعادة إنشاء طبقات العمق")
+  }
   Button(onClick = {
-   val source = bitmap
+   val source = preview
    if (source == null) status = "اختَر صورة صالحة أولاً." else {
     val image = if (crop) centerCropToAspect(
      source, context.resources.displayMetrics.widthPixels.toFloat() /
@@ -371,15 +432,39 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
       runCatching { WallpaperManager.getInstance(context).setBitmap(image) }
      }
      applying = false
-     status = result.fold({ "تم تطبيق الخلفية بنجاح." }, { "تعذّر تطبيق الخلفية: ${it.localizedMessage ?: "خطأ غير معروف"}" })
+     status = result.fold(
+      { if (depthBitmap != null) "تم تطبيق الخلفية المركّبة بطبقات العمق." else "تم تطبيق الخلفية بنجاح." },
+      { "تعذّر تطبيق الخلفية: ${it.localizedMessage ?: "خطأ غير معروف"}" }
+     )
     }
    }
-  }, enabled = bitmap != null && !applying, modifier = Modifier.fillMaxWidth()) {
+  }, enabled = preview != null && !applying && !segmenting, modifier = Modifier.fillMaxWidth()) {
    if (applying) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-   else Text("تطبيق كخلفية النظام")
+   else Text(if (depthBitmap != null) "تطبيق خلفية العمق" else "تطبيق كخلفية النظام")
   }
   Text(status, color = GlassTokens.TextSecondary, fontSize = 11.sp, lineHeight = 16.sp)
  }
+}
+
+private fun createDepthComposite(source: Bitmap, foreground: Bitmap): Bitmap {
+ val width = source.width
+ val height = source.height
+ val thumb = Bitmap.createScaledBitmap(source, (width / 24).coerceAtLeast(1), (height / 24).coerceAtLeast(1), true)
+ val blurredBackground = Bitmap.createScaledBitmap(thumb, width, height, true)
+ if (thumb !== blurredBackground && thumb !== source) thumb.recycle()
+ val foregroundLayer = if (foreground.width == width && foreground.height == height) foreground
+  else Bitmap.createScaledBitmap(foreground, width, height, true)
+ val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+ val canvas = Canvas(output)
+ canvas.drawBitmap(blurredBackground, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+ val shadow = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+  setShadowLayer((width * 0.008f).coerceAtLeast(6f), 0f, (height * 0.006f).coerceAtLeast(4f), 0x99000000.toInt())
+ }
+ canvas.drawBitmap(foregroundLayer, 0f, 0f, shadow)
+ canvas.drawBitmap(foregroundLayer, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+ blurredBackground.recycle()
+ if (foregroundLayer !== foreground) foregroundLayer.recycle()
+ return output
 }
 
 private fun centerCropToAspect(source: Bitmap, targetAspect: Float): Bitmap {
