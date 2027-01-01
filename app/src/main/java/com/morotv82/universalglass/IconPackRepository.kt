@@ -17,7 +17,7 @@ object IconPackRepository {
    val intent=android.content.Intent(action)
    val matches:List<ResolveInfo> = if(android.os.Build.VERSION.SDK_INT>=33)
     context.packageManager.queryIntentActivities(intent,android.content.pm.PackageManager.ResolveInfoFlags.of(0))
-   else { @Suppress("DEPRECATION"); context.packageManager.queryIntentActivities(intent,0) }
+   else {\n    @Suppress("DEPRECATION")\n    context.packageManager.queryIntentActivities(intent,0)\n   }
    matches.forEach{info->
     val pkg=info.activityInfo?.packageName?:return@forEach
     found[pkg]=InstalledIconPack(pkg,info.loadLabel(context.packageManager).toString())
