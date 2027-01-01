@@ -36,3 +36,8 @@ The home launcher includes a live, case-insensitive app-label filter over launch
 ## Android home-screen widgets
 
 The launcher now hosts Android App Widgets using `AppWidgetHost` and the system widget picker. The user chooses each widget through the Android-provided picker; selected widget IDs are stored locally in app preferences. Widgets are rendered inside the launcher and can be removed from the launcher. Provider configuration and rendering remain controlled by the widget provider and Android host APIs. This does not create widgets on the OEM HyperOS home screen; it hosts them only while Universal Launcher is the active home app.
+
+
+## Editable favorite dock
+
+Users can pin up to five installed launcher apps from the app grid. Pins are stored locally as package names and shown in a dedicated dock row; selecting a pinned item launches that package. Pins can be removed from the same grid action. The dock is part of Universal Launcher only and does not modify the OEM launcher layout.
