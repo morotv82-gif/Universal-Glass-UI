@@ -47,18 +47,33 @@ private enum class Screen(val label: String, val symbol: String) {
 }
 
 class MainActivity : ComponentActivity() {
+ private var controlCenterRequest by mutableIntStateOf(0)
+
  override fun onCreate(savedInstanceState: Bundle?) {
   super.onCreate(savedInstanceState)
+  if (intent.getBooleanExtra(EXTRA_OPEN_CONTROL_CENTER, false)) controlCenterRequest++
   enableEdgeToEdge()
-  setContent { GlassApp() }
+  setContent { GlassApp(controlCenterRequest) }
+ }
+
+ override fun onNewIntent(intent: android.content.Intent) {
+  super.onNewIntent(intent)
+  setIntent(intent)
+  if (intent.getBooleanExtra(EXTRA_OPEN_CONTROL_CENTER, false)) controlCenterRequest++
+ }
+
+ companion object {
+  const val EXTRA_OPEN_CONTROL_CENTER = "com.morotv82.universalglass.OPEN_CONTROL_CENTER"
  }
 }
 
 @Composable
-private fun GlassApp() {
+private fun GlassApp(controlCenterRequest: Int) {
  val context = LocalContext.current
  val preferences = remember { context.getSharedPreferences("glass_preferences", Context.MODE_PRIVATE) }
- var screen by remember { mutableStateOf(Screen.HOME) }
+ var screen by remember(controlCenterRequest) {
+  mutableStateOf(if (controlCenterRequest > 0) Screen.CONTROL else Screen.HOME)
+ }
  var blur by remember { mutableFloatStateOf(preferences.getFloat("glass_strength", 0.55f)) }
  var glow by remember { mutableStateOf(preferences.getBoolean("glow_enabled", true)) }
  var motion by remember { mutableStateOf(preferences.getBoolean("motion_enabled", true)) }
