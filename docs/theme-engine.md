@@ -31,3 +31,8 @@
 ## Launcher app search
 
 The home launcher includes a live, case-insensitive app-label filter over launchable activities. It filters the visible grid locally and does not transmit installed-app names or search terms. Android package visibility remains limited to launcher activities declared by the manifest query.
+
+
+## Android home-screen widgets
+
+The launcher now hosts Android App Widgets using `AppWidgetHost` and the system widget picker. The user chooses each widget through the Android-provided picker; selected widget IDs are stored locally in app preferences. Widgets are rendered inside the launcher and can be removed from the launcher. Provider configuration and rendering remain controlled by the widget provider and Android host APIs. This does not create widgets on the OEM HyperOS home screen; it hosts them only while Universal Launcher is the active home app.
