@@ -17,7 +17,14 @@ These are the official platform contracts used for feasibility decisions. Re-che
 
 ## Photo selection
 - Guide: https://developer.android.com/training/data-storage/shared/photo-picker
+- Contract: https://developer.android.com/reference/androidx/activity/result/contract/ActivityResultContracts.PickVisualMedia
+- The app uses `ActivityResultContracts.PickVisualMedia` for a single image. It prefers the system Photo Picker and falls back to `ACTION_OPEN_DOCUMENT` when needed. The returned URI is read-only; decode through `ContentResolver` and do not assume it is writable.
 - Prefer the system Photo Picker or Storage Access Framework so users select only the images they intend to share with the app. Avoid broad media-library permissions for the wallpaper workflow.
+
+## Applying a wallpaper
+- API: https://developer.android.com/reference/android/app/WallpaperManager
+- The prototype applies the user's selected image with `WallpaperManager.setBitmap` and declares the normal `SET_WALLPAPER` permission. The current implementation targets the system wallpaper only; lock-screen-only targeting is not implemented.
+- The image is decoded to a bounded preview bitmap before use to limit memory pressure. The user explicitly triggers the wallpaper change from the app.
 
 ## Permissions and privacy
 - Request permissions only when the associated feature is activated.
