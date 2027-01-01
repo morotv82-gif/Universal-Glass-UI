@@ -1,23 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <uses-permission android:name="android.permission.SET_WALLPAPER" />
  <uses-permission android:name="android.permission.CAMERA" />
+ <queries>\n  <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>\n  <intent><action android:name="org.adw.launcher.THEMES" /></intent>\n  <intent><action android:name="com.novalauncher.THEME" /></intent>\n  <intent><action android:name="com.teslacoilsw.launcher.THEME" /></intent>\n </queries>
  <application android:allowBackup="false" android:label="Universal Glass UI" android:supportsRtl="true" android:theme="@style/AppTheme">
   <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment" />
-  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
-   <intent-filter>
-    <action android:name="android.intent.action.MAIN" />
-    <category android:name="android.intent.category.LAUNCHER" />
-   </intent-filter>
-  </activity>
-  <service
-   android:name=".GlassControlTileService"
-   android:label="Glass Control"
-   android:icon="@drawable/ic_glass_tile"
-   android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
-   android:exported="true">
-   <intent-filter>
-    <action android:name="android.service.quicksettings.action.QS_TILE" />
-   </intent-filter>
-  </service>
+  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity>
+  <activity android:name=".ThemeStudioActivity" android:exported="true" android:label="Theme Store"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity>
+  <activity android:name=".ThemeLauncherActivity" android:exported="true" android:label="Universal Launcher"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /><category android:name="android.intent.category.DEFAULT" /></intent-filter></activity>
+  <activity android:name=".ThemeNotificationCenterActivity" android:exported="false" android:label="Notification Center" />
+  <service android:name=".ThemeNotificationListener" android:label="Universal Glass Notification Access" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>
+  <service android:name=".GlassControlTileService" android:label="Glass Control" android:icon="@drawable/ic_glass_tile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
  </application>
 </manifest>
