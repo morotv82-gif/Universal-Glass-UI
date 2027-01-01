@@ -2,7 +2,7 @@
 
 A rootless, cross-version Android customization app focused on a polished glass UI and safe integration with public Android APIs.
 
-> **Status: planning / feasibility.** No installable APK is available yet.
+> **Status: Alpha 0.1 foundation committed.** The Android app shell and CI build workflow are in place. A verified APK and physical-device test are still pending.
 
 ## Goals
 - Liquid Glass-inspired design system with accessible blur and translucent fallbacks.
@@ -19,6 +19,17 @@ A rootless, cross-version Android customization app focused on a polished glass 
 ## Reference device
 Poco X6 Pro, Android 16, HyperOS 3.0.305.0.WNLMIXM.C11. This is a test target only; it is not a compatibility dependency.
 
+## Current implementation
+- Kotlin + Jetpack Compose Android application.
+- Gradle modules: `:app`, `:core:designsystem`, `:core:compat`.
+- Arabic-first prototype screens: Home, app-owned Control Center, Wallpaper Studio preview and Settings.
+- Runtime capability report for blur API level, Quick Settings entry-point availability, notification permission boundary and wallpaper handoff.
+- GitHub Actions workflow builds a debug APK and runs unit tests.
+- Minimum Android API currently set to 26; this is a project baseline, not a HyperOS dependency.
+
+## Important prototype limits
+Control Center switches are local UI demonstrations and do not change Wi-Fi, Bluetooth, flashlight or Do Not Disturb system state yet. Wallpaper Studio is a design preview; Photo Picker import, depth segmentation and wallpaper export are not implemented yet. Notification access is not requested. The app cannot replace OEM SystemUI or the secure lock screen.
+
 ## Documentation
 - [Requirements](docs/requirements.md)
 - [Architecture](docs/architecture.md)
@@ -28,8 +39,8 @@ Poco X6 Pro, Android 16, HyperOS 3.0.305.0.WNLMIXM.C11. This is a test target on
 - [Roadmap](docs/roadmap.md)
 - [Security policy](SECURITY.md)
 
-## Current limitations
-An ordinary Android app cannot replace OEM SystemUI or silently control every protected system setting. Features that Android does not expose to third-party apps will be presented as app-owned surfaces, official Quick Settings tiles, settings shortcuts or documented fallbacks.
+## Build
+The GitHub Actions workflow at `.github/workflows/android-ci.yml` builds `:app:assembleDebug` with JDK 17 and Gradle 8.13. The resulting debug APK is uploaded as a workflow artifact when the build succeeds.
 
-## Contributions
-The project is in early planning. Implementation choices, minimum Android API and dependency versions will be pinned only after feasibility checks against official documentation.
+## Platform limits
+An ordinary Android app cannot replace OEM SystemUI or silently control every protected system setting. Features that Android does not expose to third-party apps are presented as app-owned surfaces, official Quick Settings tiles, settings shortcuts or documented fallbacks.
