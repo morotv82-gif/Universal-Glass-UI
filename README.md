@@ -23,6 +23,7 @@ Poco X6 Pro, Android 16, HyperOS 3.0.305.0.WNLMIXM.C11. This is a test target on
 - [Requirements](docs/requirements.md)
 - [Architecture](docs/architecture.md)
 - [Compatibility policy](docs/compatibility.md)
+- [Official Android platform references](docs/platform-references.md)
 - [Test plan](docs/test-plan.md)
 - [Roadmap](docs/roadmap.md)
 - [Security policy](SECURITY.md)
