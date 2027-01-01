@@ -1,0 +1,19 @@
+# Theme Engine MVP
+
+## First milestone
+- Built-in iOS-inspired, Liquid Glass, Pixel Minimal and Midnight presets.
+- Persist selected preset locally and apply its palette, app-grid density and icon-container geometry to the app-owned launcher.
+- Expose a public Android HOME activity which the user explicitly selects as the default launcher.
+- Query launcher activities only; no broad package permission is requested.
+
+## Platform boundaries
+- This is a third-party launcher, not an OEM theme package. It does not replace HyperOS SystemUI, secure lock screen, notification shade, status bar or system dialogs.
+- App icons are the installed apps' existing launcher icons placed in theme-shaped containers. This MVP does not install icon packs or rewrite app resources.
+- Wallpapers, widgets, notification presentation, gestures, search and manual icon assignment remain later milestones.
+- The user can restore the previous launcher through Android Home app settings.
+
+## Next steps
+1. Validate launcher behavior on API 26–37 and HyperOS.
+2. Add searchable app drawer, dock pinning, wallpaper integration and editable grid.
+3. Add icon-pack import through supported launcher/icon-pack contracts.
+4. Add optional notification and widget surfaces with explicit consent.
