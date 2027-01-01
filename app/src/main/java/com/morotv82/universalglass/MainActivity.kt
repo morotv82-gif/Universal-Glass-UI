@@ -1,6 +1,21 @@
 package com.morotv82.universalglass
 
 import android.os.Bundle
+import android.app.WallpaperManager
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -41,10 +56,13 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun GlassApp() {
+ val context = LocalContext.current
+ val preferences = remember { context.getSharedPreferences("glass_preferences", Context.MODE_PRIVATE) }
  var screen by remember { mutableStateOf(Screen.HOME) }
- var blur by remember { mutableFloatStateOf(0.55f) }
- var glow by remember { mutableStateOf(true) }
- var motion by remember { mutableStateOf(true) }
+ var blur by remember { mutableFloatStateOf(preferences.getFloat("glass_strength", 0.55f)) }
+ var glow by remember { mutableStateOf(preferences.getBoolean("glow_enabled", true)) }
+ var motion by remember { mutableStateOf(preferences.getBoolean("motion_enabled", true)) }
+ var wallpaperUri by remember { mutableStateOf<Uri?>(null) }
  MaterialTheme(colorScheme = darkColorScheme(
   background = GlassTokens.Background, surface = GlassTokens.Surface,
   primary = GlassTokens.Accent, onBackground = GlassTokens.TextPrimary,
@@ -59,8 +77,12 @@ private fun GlassApp() {
      when (screen) {
       Screen.HOME -> HomeScreen { screen = it }
       Screen.CONTROL -> ControlScreen()
-      Screen.WALLPAPER -> WallpaperScreen()
-      Screen.SETTINGS -> SettingsScreen(blur, { blur = it }, glow, { glow = it }, motion, { motion = it })
+      Screen.WALLPAPER -> WallpaperScreen(wallpaperUri, onPick = { wallpaperUri = it })
+      Screen.SETTINGS -> SettingsScreen(
+       blur, { blur = it; preferences.edit().putFloat("glass_strength", it).apply() },
+       glow, { glow = it; preferences.edit().putBoolean("glow_enabled", it).apply() },
+       motion, { motion = it; preferences.edit().putBoolean("motion_enabled", it).apply() }
+      )
      }
     }
     BottomBar(screen) { screen = it }
@@ -166,26 +188,78 @@ private fun ControlScreen() {
 }
 
 @Composable
-private fun WallpaperScreen() {
- Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-  Text("استوديو الخلفيات", color = GlassTokens.TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-  Text("جهّز خلفيات بطبقات وتأثير عمق، مع إبقاء المعالجة محلية.", color = GlassTokens.TextSecondary, fontSize = 13.sp)
-  GlassCard(Modifier.fillMaxWidth().height(330.dp), 18.dp) {
-   Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp))
-    .background(Brush.linearGradient(listOf(Color(0xFF263D62), Color(0xFF17152E), Color(0xFF4B315B)))),
-    contentAlignment = Alignment.Center) {
-    Box(Modifier.size(170.dp).offset(x = 18.dp, y = 28.dp).clip(CircleShape).background(Color(0x556FBAE9)))
-    Box(Modifier.size(145.dp).offset(x = (-16).dp, y = (-12).dp).clip(CircleShape)
-     .background(Brush.radialGradient(listOf(Color(0xFFB8DFFF), Color(0x336F8CCB), Color.Transparent))))
-    Text("DEPTH STUDIO", color = Color.White, fontSize = 13.sp, letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
+private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
+ val context = LocalContext.current
+ val scope = rememberCoroutineScope()
+ var crop by remember { mutableStateOf(true) }
+ var status by remember { mutableStateOf("اختَر صورة للبدء. ما نطلب صلاحية المعرض بالكامل.") }
+ var applying by remember { mutableStateOf(false) }
+ val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+  onPick(uri)
+  status = if (uri == null) "ما تم اختيار صورة." else "تم اختيار الصورة؛ المعالجة محلية داخل التطبيق."
+ }
+ val bitmap by produceState<Bitmap?>(initialValue = null, selectedUri) {
+  value = null
+  if (selectedUri != null) value = withContext(Dispatchers.IO) { decodePreviewBitmap(context, selectedUri) }
+ }
+ Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+  Text("استوديو الخلفيات", color = GlassTokens.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+  Text("اختيار صورة، معاينة قصّها، ثم تطبيقها كخلفية النظام.", color = GlassTokens.TextSecondary, fontSize = 12.sp)
+  Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+   Button(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+    Text(if (selectedUri == null) "اختيار صورة" else "تغيير الصورة")
+   }
+   if (selectedUri != null) OutlinedButton(onClick = { onPick(null); status = "تم إلغاء اختيار الصورة." }) { Text("إزالة") }
+  }
+  Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(24.dp))
+   .background(Color(0xFF111A2B)).border(1.dp, GlassTokens.Outline, RoundedCornerShape(24.dp)),
+   contentAlignment = Alignment.Center) {
+   when {
+    selectedUri == null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+     Text("DEPTH STUDIO", color = GlassTokens.Accent, fontSize = 16.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
+     Spacer(Modifier.height(8.dp))
+     Text("صورتك راح تظهر هنا", color = GlassTokens.TextSecondary, fontSize = 12.sp)
+    }
+    bitmap == null -> CircularProgressIndicator(color = GlassTokens.Accent)
+    else -> Image(bitmap = bitmap!!.asImageBitmap(), contentDescription = "معاينة الخلفية المختارة",
+     modifier = Modifier.fillMaxSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
    }
   }
-  GlassCard(Modifier.fillMaxWidth(), 18.dp) {
-   Text("قريباً في Alpha", color = GlassTokens.TextPrimary, fontWeight = FontWeight.SemiBold)
-   Text("استيراد صورة عبر Photo Picker، قصّها، إنشاء طبقات، ثم تصديرها إلى منتقي خلفيات Android. هذه معاينة تصميمية فقط.", color = GlassTokens.TextSecondary, fontSize = 12.sp, lineHeight = 19.sp)
+  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+   FilterChip(selected = crop, onClick = { crop = true }, label = { Text("ملء الشاشة / قص") })
+   FilterChip(selected = !crop, onClick = { crop = false }, label = { Text("إظهار الصورة كاملة") })
   }
+  Button(onClick = {
+   val image = bitmap
+   if (image == null) status = "اختَر صورة صالحة أولاً." else {
+    applying = true
+    status = "جارٍ تطبيق الخلفية..."
+    scope.launch {
+     val result = withContext(Dispatchers.IO) {
+      runCatching { WallpaperManager.getInstance(context).setBitmap(image) }
+     }
+     applying = false
+     status = result.fold({ "تم تطبيق الخلفية بنجاح." }, { "تعذّر تطبيق الخلفية: ${it.localizedMessage ?: "خطأ غير معروف"}" })
+    }
+   }
+  }, enabled = bitmap != null && !applying, modifier = Modifier.fillMaxWidth()) {
+   if (applying) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+   else Text("تطبيق كخلفية النظام")
+  }
+  Text(status, color = GlassTokens.TextSecondary, fontSize = 11.sp, lineHeight = 16.sp)
  }
 }
+
+private fun decodePreviewBitmap(context: Context, uri: Uri): Bitmap? = runCatching {
+ val resolver = context.contentResolver
+ val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+ resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+ if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+ var sample = 1
+ while (bounds.outWidth / sample > 2048 || bounds.outHeight / sample > 2048) sample *= 2
+ val options = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+ resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+}.getOrNull()
 
 @Composable
 private fun SettingsScreen(
