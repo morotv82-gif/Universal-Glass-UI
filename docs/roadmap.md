@@ -31,7 +31,7 @@
 - [x] Apply selected image as system wallpaper through WallpaperManager.
 
 ## Phase 4 — System integrations
-- [ ] Add official Quick Settings tile.
+- [x] Add official Quick Settings tile that opens the app-owned control center.
 - [ ] Add optional notification listener with privacy controls.
 - [ ] Add widgets.
 - [ ] Implement only system actions exposed through documented APIs/intents.
