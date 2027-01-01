@@ -5,14 +5,16 @@ The app is not tied to a specific HyperOS release. Compatibility is determined b
 
 ## Current build baseline
 - Minimum SDK: Android 8.0 / API 26.
-- Compile and target SDK: API 36.
+- Compile SDK: API 37.
+- Target SDK: API 36 (kept separate from compile SDK to avoid opting into new runtime behavior without a separate review).
 - JDK: 17.
-- Android Gradle Plugin: 8.13.2.
-- Gradle: 8.13.
-- Kotlin: 2.2.21.
+- Android Gradle Plugin: 9.1.1.
+- Gradle: 9.3.1.
+- AGP built-in Kotlin: 2.2.10.
+- Kotlin Compose compiler plugin: 2.2.10.
 - Jetpack Compose BOM: 2026.12.00.
 
-These are pinned Alpha 0.1 build settings. Re-evaluate them deliberately when upgrading; do not use ROM names or build fingerprints as compatibility gates.
+AGP 9.1.1 is used because the selected Compose BOM resolves AndroidX artifacts that require AGP 9.1+ and compile SDK 37. Built-in Kotlin is enabled; the legacy `org.jetbrains.kotlin.android` plugin is intentionally not applied. These are pinned Alpha 0.1 build settings; re-evaluate them deliberately when upgrading.
 
 ## Support tiers
 - Tier A — Full: core app UI, wallpaper composition and app-owned control center work.
@@ -24,7 +26,7 @@ These are pinned Alpha 0.1 build settings. Re-evaluate them deliberately when up
 |---|---|---|
 | Poco X6 Pro / Android 16 / HyperOS 3.0.305.0.WNLMIXM.C11 | Primary reference device | Not yet tested |
 | AOSP emulator, API 26 | Minimum API validation | Pending |
-| AOSP emulator, API 36 | Current target API regression | Pending |
+| AOSP emulator, API 37 | Current compile API regression | Pending |
 | Samsung / Pixel physical device | OEM variation | Pending |
 
 ## Required runtime probes
