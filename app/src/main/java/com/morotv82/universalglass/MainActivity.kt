@@ -390,13 +390,18 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
          segmenter.close()
         } else {
          scope.launch {
-          val composed = withContext(Dispatchers.Default) {
-           createDepthComposite(source, foreground)
+          try {
+           val composed = withContext(Dispatchers.Default) {
+            createDepthComposite(source, foreground)
+           }
+           depthBitmap = composed
+           status = "تم فصل العنصر الأمامي وإنشاء طبقة خلفية ضبابية. تگدر هسه تطبق النتيجة."
+          } catch (error: Exception) {
+           status = "تم فصل العنصر لكن تعذّر تركيب الطبقات: ${error.localizedMessage ?: "قد تكون الصورة كبيرة على الذاكرة المتاحة."}"
+          } finally {
+           segmenting = false
+           segmenter.close()
           }
-          depthBitmap = composed
-          status = "تم فصل العنصر الأمامي وإنشاء طبقة خلفية ضبابية. تگدر هسه تطبق النتيجة."
-          segmenting = false
-          segmenter.close()
          }
         }
        }
