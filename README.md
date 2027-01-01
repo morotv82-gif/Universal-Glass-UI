@@ -2,7 +2,7 @@
 
 A rootless, cross-version Android customization app focused on a polished glass UI and safe integration with public Android APIs.
 
-> **Status: Alpha 0.1 feature work in progress.** The app shell, persistent appearance settings, Photo Picker import, wallpaper preview/crop and system wallpaper application are committed. CI/device verification is still pending.
+> **Status: Alpha 0.1 debug build verified.** The app shell, persistent appearance settings, Photo Picker import, wallpaper preview/crop, system wallpaper application and Quick Settings tile are committed. GitHub Actions built the debug APK and unit tests passed. Physical-device testing is still pending.
 
 ## Goals
 - Liquid Glass-inspired design system with accessible blur and translucent fallbacks.
@@ -43,7 +43,7 @@ The Quick Settings tile opens the app-owned control center; the cards inside it 
 - [Security policy](SECURITY.md)
 
 ## Build
-The GitHub Actions workflow at `.github/workflows/android-ci.yml` builds `:app:assembleDebug` with JDK 17 and Gradle 8.13. The resulting debug APK is uploaded as a workflow artifact when the build succeeds.
+The GitHub Actions workflow at `.github/workflows/android-ci.yml` builds `:app:assembleDebug` with JDK 17, Gradle 9.3.1 and AGP 9.1.1. The first verified debug build and unit-test run completed successfully in [workflow run #48](https://github.com/morotv82-gif/Universal-Glass-UI/actions/runs/53204762158). The APK is uploaded as a temporary workflow artifact.
 
 ## Platform limits
 An ordinary Android app cannot replace OEM SystemUI or silently control every protected system setting. Features that Android does not expose to third-party apps are presented as app-owned surfaces, official Quick Settings tiles, settings shortcuts or documented fallbacks.
