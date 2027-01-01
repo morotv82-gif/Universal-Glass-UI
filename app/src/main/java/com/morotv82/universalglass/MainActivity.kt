@@ -281,7 +281,7 @@ private fun ControlScreen() {
   item {
    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     ActionTile("Wi-Fi", "إعدادات الشبكة", "⌁", Modifier.weight(1f)) {
-     openSystemSettings(Settings.Panel.ACTION_WIFI, Settings.ACTION_WIFI_SETTINGS, "Wi-Fi")
+     openSystemSettings("android.settings.panel.action.WIFI", Settings.ACTION_WIFI_SETTINGS, "Wi-Fi")
     }
     ActionTile("Bluetooth", "إعدادات الاتصال", "ᛒ", Modifier.weight(1f)) {
      openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_BLUETOOTH_SETTINGS, "Bluetooth")
@@ -510,7 +510,7 @@ private fun ToggleTile(title: String, subtitle: String, symbol: String, checked:
   Text(symbol, color = if (checked) GlassTokens.Accent else GlassTokens.TextSecondary, fontSize = 24.sp)
   Spacer(Modifier.height(12.dp))
   Text(title, color = GlassTokens.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-  Text(if (checked) "مفعّل كنموذج" else subtitle, color = GlassTokens.TextSecondary, fontSize = 10.sp)
+  Text(if (checked) "مفعّل" else subtitle, color = GlassTokens.TextSecondary, fontSize = 10.sp)
  }
 }
 
