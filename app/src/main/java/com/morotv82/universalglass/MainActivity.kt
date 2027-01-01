@@ -188,7 +188,7 @@ private fun ControlScreen() {
  val notificationManager = remember { context.getSystemService(NotificationManager::class.java) }
  var torch by remember { mutableStateOf(false) }
  var quiet by remember {
-  mutableStateOf(notificationManager?.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_NONE)
+  mutableStateOf(notificationManager?.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL)
  }
  var status by remember { mutableStateOf("إجراءات النظام تستخدم واجهات Android الرسمية، وبعضها يفتح صفحة الإعدادات.") }
  val cameraId = remember(cameraManager) {
@@ -304,7 +304,7 @@ private fun ControlScreen() {
     Spacer(Modifier.height(6.dp))
     Text(status, color = GlassTokens.TextSecondary, fontSize = 12.sp, lineHeight = 19.sp)
     Spacer(Modifier.height(8.dp))
-    Text("Wi-Fi وBluetooth يفتحان إعدادات النظام. الفلاش يحتاج إذن الكاميرا، وعدم الإزعاج يحتاج منح وصول خاص من إعدادات Android.", color = GlassTokens.TextSecondary, fontSize = 11.sp, lineHeight = 17.sp)
+    Text("Wi-Fi وBluetooth يفتحان إعدادات النظام. إذن الكاميرا يُستخدم لتشغيل الفلاش فقط دون التقاط صور. عدم الإزعاج يحتاج منح وصول خاص من إعدادات Android.", color = GlassTokens.TextSecondary, fontSize = 11.sp, lineHeight = 17.sp)
    }
   }
  }
