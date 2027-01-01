@@ -26,11 +26,12 @@ class ThemeStudioActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);enableEdgeToEdge()
   setContent{ThemeStudioScreen(
    onSetLauncher={runCatching{startActivity(Intent(Settings.ACTION_HOME_SETTINGS))}},
-   onOpenLauncher={runCatching{startActivity(Intent(this,ThemeLauncherActivity::class.java))}}
+   onOpenLauncher={runCatching{startActivity(Intent(this,ThemeLauncherActivity::class.java))}},
+   onOpenNotifications={runCatching{startActivity(Intent(this,ThemeNotificationCenterActivity::class.java))}}
   )}
  }
 }
-@Composable private fun ThemeStudioScreen(onSetLauncher:()->Unit,onOpenLauncher:()->Unit){
+@Composable private fun ThemeStudioScreen(onSetLauncher:()->Unit,onOpenLauncher:()->Unit,onOpenNotifications:()->Unit){
  val context=androidx.compose.ui.platform.LocalContext.current
  val prefs=remember{context.getSharedPreferences(ThemeCatalog.PREFS,android.content.Context.MODE_PRIVATE)}
  var selected by remember{mutableStateOf(prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios")?:"ios")}
@@ -74,6 +75,7 @@ class ThemeStudioActivity:ComponentActivity(){
      Spacer(Modifier.height(12.dp))
      Button(onClick=onSetLauncher,modifier=Modifier.fillMaxWidth()){Text("تعيين Universal Launcher كالشاشة الرئيسية")}
      OutlinedButton(onClick=onOpenLauncher,modifier=Modifier.fillMaxWidth()){Text("معاينة اللانچر")}
+     OutlinedButton(onClick=onOpenNotifications,modifier=Modifier.fillMaxWidth()){Text("فتح مركز الإشعارات الخاص بالثيم")}
     }
    }
   }
