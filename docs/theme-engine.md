@@ -41,3 +41,8 @@ The launcher now hosts Android App Widgets using `AppWidgetHost` and the system 
 ## Editable favorite dock
 
 Users can pin up to five installed launcher apps from the app grid. Pins are stored locally as package names and shown in a dedicated dock row; selecting a pinned item launches that package. Pins can be removed from the same grid action. The dock is part of Universal Launcher only and does not modify the OEM launcher layout.
+
+
+## Installed icon packs
+
+Theme Studio can discover installed icon pack activities advertising common ADW, Nova, or Tesla theme actions. The selected pack package is stored locally. The launcher reads the pack's `appfilter.xml` component-to-drawable mappings and uses matching drawable resources for app icons, falling back to the app's original icon when the pack has no mapping or cannot be read. Only the three declared package-visibility intent actions are queried; no broad package inventory permission is requested. Compatibility depends on the icon pack's metadata and resource layout, so not every pack is guaranteed to work.
