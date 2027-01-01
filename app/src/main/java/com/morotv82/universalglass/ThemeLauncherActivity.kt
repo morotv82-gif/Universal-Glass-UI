@@ -7,6 +7,8 @@ import android.graphics.Canvas
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,17 +34,19 @@ import androidx.compose.ui.unit.sp
 
 class ThemeLauncherActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);enableEdgeToEdge()
-  setContent{LauncherHome(onOpenStudio={startActivity(Intent(this,ThemeStudioActivity::class.java))})}
+  setContent{LauncherHome()}
  }
 }
-@Composable private fun LauncherHome(onOpenStudio:()->Unit){
+@Composable private fun LauncherHome(){
  val context=LocalContext.current
  val prefs=remember{context.getSharedPreferences(ThemeCatalog.PREFS,android.content.Context.MODE_PRIVATE)}
  var themeId by remember{mutableStateOf(prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios"))}
+ val studioLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){themeId=prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios")}
+ val openStudio={studioLauncher.launch(Intent(context,ThemeStudioActivity::class.java))}
  val theme=ThemeCatalog.get(themeId)
  val apps=remember{
   val intent=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-  val results:List<ResolveInfo>=if(android.os.Build.VERSION.SDK_INT>=33)
+  val results: List<ResolveInfo> =if(android.os.Build.VERSION.SDK_INT>=33)
    context.packageManager.queryIntentActivities(intent,PackageManager.ResolveInfoFlags.of(0))
   else {
    @Suppress("DEPRECATION")
@@ -57,7 +61,7 @@ class ThemeLauncherActivity:ComponentActivity(){
      Text(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),color=Color.White,fontSize=38.sp,fontWeight=FontWeight.Light)
      Text(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM")),color=Color.White.copy(alpha=0.72f),fontSize=12.sp)
     }
-    TextButton(onClick=onOpenStudio){Text("الثيمات",color=theme.accent)}
+    TextButton(onClick=openStudio){Text("الثيمات",color=theme.accent)}
    }
    Spacer(Modifier.height(20.dp))
    Text("تطبيقاتك",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
