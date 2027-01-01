@@ -32,6 +32,7 @@
 
 ## Phase 4 — System integrations
 - [x] Add official Quick Settings tile that opens the app-owned control center.
+- [x] Add Android 13+ system-mediated request to add the tile, with manual fallback.
 - [ ] Add optional notification listener with privacy controls.
 - [ ] Add widgets.
 - [ ] Implement only system actions exposed through documented APIs/intents.
