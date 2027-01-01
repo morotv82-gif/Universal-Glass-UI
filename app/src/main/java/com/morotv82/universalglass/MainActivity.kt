@@ -203,6 +203,14 @@ private fun SettingsScreen(
     Slider(value = blur, onValueChange = onBlur, colors = SliderDefaults.colors(thumbColor = GlassTokens.Accent, activeTrackColor = GlassTokens.Accent))
     SettingSwitch("الإضاءة المحيطية", glow, onGlow)
     SettingSwitch("الحركات الانتقالية", motion, onMotion)
+    Text(if (motion) "الحركات مفضّلة في إعدادات المعاينة" else "تقليل الحركة مفعّل في إعدادات المعاينة",
+     color = GlassTokens.TextSecondary, fontSize = 10.sp)
+   }
+  }
+  item {
+   GlassCard(Modifier.fillMaxWidth(), 18.dp, blur, glow) {
+    Text("معاينة مباشرة للمظهر", color = GlassTokens.TextPrimary, fontWeight = FontWeight.SemiBold)
+    Text("تتغير شفافية السطح وحدوده حسب الإعدادات أعلاه.", color = GlassTokens.TextSecondary, fontSize = 11.sp)
    }
   }
   item {
@@ -259,10 +267,18 @@ private fun FeatureCard(title: String, subtitle: String, symbol: String, modifie
 }
 
 @Composable
-private fun GlassCard(modifier: Modifier = Modifier, padding: Dp = 18.dp, content: @Composable ColumnScope.() -> Unit) {
+private fun GlassCard(
+ modifier: Modifier = Modifier,
+ padding: Dp = 18.dp,
+ glassStrength: Float = 0.70f,
+ glowEnabled: Boolean = true,
+ content: @Composable ColumnScope.() -> Unit
+) {
+ val opacity = glassStrength.coerceIn(0.15f, 0.95f)
+ val edge = if (glowEnabled) GlassTokens.Accent.copy(alpha = 0.48f) else GlassTokens.Outline
  Column(modifier.clip(RoundedCornerShape(26.dp))
-  .background(Brush.linearGradient(listOf(Color(0xB323354C), Color(0x8C121D30))))
-  .border(1.dp, Brush.linearGradient(listOf(Color(0x77E3F3FF), Color(0x227DA9D8))), RoundedCornerShape(26.dp))
+  .background(Brush.linearGradient(listOf(Color(0xFF23354C).copy(alpha = opacity), Color(0xFF121D30).copy(alpha = opacity))))
+  .border(1.dp, edge, RoundedCornerShape(26.dp))
   .padding(padding), content = content)
 }
 
