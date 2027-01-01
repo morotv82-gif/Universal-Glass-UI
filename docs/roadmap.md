@@ -19,16 +19,16 @@
 - [x] Implement reusable translucent glass surfaces and contrast-aware fallback.
 - [x] Implement initial app-owned control-center screen and local demo cards.
 - [x] Add initial theme controls for glass intensity, glow and motion preference.
-- [ ] Connect theme controls to persistent settings.
+- [x] Connect theme controls to persistent settings.
 - [ ] Implement measured blur/effect selection and accessibility tuning.
 - [ ] Profile on Poco X6 Pro.
 
 ## Phase 3 — Wallpaper Studio
 - [x] Add initial visual preview screen.
-- [ ] Implement Photo Picker import and crop.
+- [x] Implement Photo Picker image import and preview crop modes.
 - [ ] Implement layered wallpaper composition.
 - [ ] Evaluate local segmentation engines and model licenses.
-- [ ] Export wallpaper through supported Android APIs.
+- [x] Apply selected image as system wallpaper through WallpaperManager.
 
 ## Phase 4 — System integrations
 - [ ] Add official Quick Settings tile.
