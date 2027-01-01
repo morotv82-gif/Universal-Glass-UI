@@ -6,13 +6,13 @@ object CapabilityReport {
  fun collect(): List<Capability> = listOf(
   Capability("platform_blur", "Platform blur effects",
    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) CapabilityState.SUPPORTED else CapabilityState.UNSUPPORTED,
-   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "RenderEffect API is available; rendering fallback remains required." else "Translucent fallback is used on this Android version."),
+   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "RenderEffect API is available; this prototype still renders translucent fallback surfaces." else "Translucent fallback is used on this Android version."),
   Capability("quick_settings", "Quick Settings tile integration",
    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) CapabilityState.SUPPORTED else CapabilityState.UNSUPPORTED,
-   "A user-added tile can launch supported app actions; it does not replace the system shade."),
+   "Android exposes the tile API; this app's TileService is not implemented yet and would not replace the system shade."),
   Capability("notification_access", "Notification companion", CapabilityState.PERMISSION_REQUIRED,
    "Not enabled in this prototype. Future integration requires explicit approval in Android settings."),
   Capability("wallpaper_picker", "Wallpaper export", CapabilityState.SUPPORTED,
-   "The app can hand an exported image to Android's wallpaper flow.")
+   "Android provides a wallpaper handoff; this app's image export pipeline is not implemented yet.")
  )
 }
