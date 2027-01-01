@@ -3,7 +3,7 @@
 ## Test layers
 1. Unit tests: design tokens, capability decisions, permission-state mapping, wallpaper geometry and fallback selection.
 2. Compose UI tests: layout, accessibility semantics, navigation, dynamic type and light/dark themes.
-3. Instrumentation tests: Photo Picker import and URI read, wallpaper apply, Quick Settings tile discovery/click/lifecycle, app widgets and notification-listener opt-in.
+3. Instrumentation tests: Photo Picker import and URI read, wallpaper apply, Quick Settings tile request prompt, discovery/click/lifecycle, app widgets and notification-listener opt-in.
 4. Device tests: OEM behavior, rendering performance, memory, battery and lifecycle.
 5. Release tests: clean install, upgrade, uninstall, permission revocation, data clearing and offline operation.
 
