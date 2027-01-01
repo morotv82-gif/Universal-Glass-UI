@@ -2,7 +2,7 @@
 
 A rootless, cross-version Android customization app focused on a polished glass UI and safe integration with public Android APIs.
 
-> **Status: Alpha 0.1 foundation committed.** The Android app shell and CI build workflow are in place. A verified APK and physical-device test are still pending.
+> **Status: Alpha 0.1 feature work in progress.** The app shell, persistent appearance settings, Photo Picker import, wallpaper preview/crop and system wallpaper application are committed. CI/device verification is still pending.
 
 ## Goals
 - Liquid Glass-inspired design system with accessible blur and translucent fallbacks.
@@ -22,13 +22,13 @@ Poco X6 Pro, Android 16, HyperOS 3.0.305.0.WNLMIXM.C11. This is a test target on
 ## Current implementation
 - Kotlin + Jetpack Compose Android application.
 - Gradle modules: `:app`, `:core:designsystem`, `:core:compat`.
-- Arabic-first prototype screens: Home, app-owned Control Center, Wallpaper Studio preview and Settings.
+- Arabic-first prototype screens: Home, app-owned Control Center, Wallpaper Studio with Photo Picker import, crop preview and system wallpaper apply, plus Settings.
 - Runtime capability report for blur API level, Quick Settings entry-point availability, notification permission boundary and wallpaper handoff.
 - GitHub Actions workflow builds a debug APK and runs unit tests.
-- Minimum Android API currently set to 26; this is a project baseline, not a HyperOS dependency.
+- Appearance preferences persist locally. Wallpaper setting uses the normal Android SET_WALLPAPER permission; no broad media permission is requested. Minimum Android API is 26, independent of HyperOS.
 
 ## Important prototype limits
-Control Center switches are local UI demonstrations and do not change Wi-Fi, Bluetooth, flashlight or Do Not Disturb system state yet. Wallpaper Studio is a design preview; Photo Picker import, depth segmentation and wallpaper export are not implemented yet. Notification access is not requested. The app cannot replace OEM SystemUI or the secure lock screen.
+Control Center switches are local UI demonstrations and do not change Wi-Fi, Bluetooth, flashlight or Do Not Disturb system state yet. Wallpaper Studio imports a user-selected image and can apply it as the system wallpaper. Depth segmentation and subject-aware foreground separation are not implemented yet; crop mode previews and applies a centered screen-aspect crop. Notification access is not requested. The app cannot replace OEM SystemUI or the secure lock screen.
 
 ## Documentation
 - [Requirements](docs/requirements.md)
