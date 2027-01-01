@@ -6,6 +6,8 @@ These are the official platform contracts used for feasibility decisions. Re-che
 - Guide: https://developer.android.com/develop/ui/views/quicksettings-tiles
 - API: https://developer.android.com/reference/android/service/quicksettings/TileService
 - `TileService` is an extension point for an app-provided tile. The user must add the tile to Quick Settings; it does not replace the OEM panel. Tile lifecycle callbacks must be treated as system-controlled and transient.
+- Android 13 / API 33+: `StatusBarManager.requestAddTileService` can show the system's user-confirmation prompt. Older versions require manual addition from the Quick Settings editor.
+- API reference: https://developer.android.com/reference/android/app/StatusBarManager#requestAddTileService(android.content.ComponentName,java.lang.CharSequence,android.graphics.drawable.Icon,java.util.concurrent.Executor,java.util.function.Consumer)
 
 ## Notification access
 - API: https://developer.android.com/reference/android/service/notification/NotificationListenerService
