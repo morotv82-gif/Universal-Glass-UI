@@ -58,7 +58,7 @@ class ThemeLauncherActivity:ComponentActivity(){
  DisposableEffect(widgetHost){runCatching{widgetHost.startListening()};onDispose{runCatching{widgetHost.stopListening()}}}
  val studioLauncher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){themeId=prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios")}
  val openStudio={studioLauncher.launch(Intent(context,ThemeStudioActivity::class.java))}
- val theme=ThemeCatalog.get(themeId)
+ val theme=ThemeCatalog.get(themeId)\n val activeIconPack=prefs.getString("active_icon_pack",null)
  val apps=remember{
   val intent=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
   val results: List<ResolveInfo> =if(android.os.Build.VERSION.SDK_INT>=33)
@@ -98,7 +98,7 @@ class ThemeLauncherActivity:ComponentActivity(){
    Spacer(Modifier.height(10.dp))
    LazyVerticalGrid(columns=GridCells.Fixed(theme.columns),modifier=Modifier.weight(1f),contentPadding=PaddingValues(bottom=16.dp),
     verticalArrangement=Arrangement.spacedBy(18.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-    items(filteredApps,key={it.activityInfo.packageName+"/"+it.activityInfo.name}){app->LauncherAppItem(app,theme,dockPackages.contains(app.activityInfo.packageName),{pkg->dockPackages=if(dockPackages.contains(pkg))dockPackages-pkg else (dockPackages+pkg).distinct().take(5);prefs.edit().putString("launcher_dock_packages",dockPackages.joinToString(",")).apply()})}
+    items(filteredApps,key={it.activityInfo.packageName+"/"+it.activityInfo.name}){app->LauncherAppItem(app,theme,activeIconPack,dockPackages.contains(app.activityInfo.packageName),{pkg->dockPackages=if(dockPackages.contains(pkg))dockPackages-pkg else (dockPackages+pkg).distinct().take(5);prefs.edit().putString("launcher_dock_packages",dockPackages.joinToString(",")).apply()})}
    }
    if(dockPackages.isNotEmpty())Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(theme.surface.copy(alpha=0.88f)).padding(horizontal=8.dp,vertical=8.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
     dockPackages.forEach{pkg->val app=apps.firstOrNull{it.activityInfo.packageName==pkg};if(app!=null)TextButton(onClick={context.packageManager.getLaunchIntentForPackage(pkg)?.let{runCatching{context.startActivity(it)}}}){Text(app.loadLabel(context.packageManager).toString().take(9),color=theme.accent,maxLines=1)}}
@@ -111,11 +111,11 @@ class ThemeLauncherActivity:ComponentActivity(){
   }
  }
 }
-@Composable private fun LauncherAppItem(app:ResolveInfo,theme:DeviceTheme,pinned:Boolean,onPin:(String)->Unit){
+@Composable private fun LauncherAppItem(app:ResolveInfo,theme:DeviceTheme,iconPack:String?,pinned:Boolean,onPin:(String)->Unit){
  val context=LocalContext.current
  val icon=remember(app.activityInfo.packageName,app.activityInfo.name){
   runCatching{
-   val drawable=app.loadIcon(context.packageManager)
+   val drawable=IconPackRepository.iconFor(context,iconPack,app.activityInfo.packageName,app.activityInfo.name)?:app.loadIcon(context.packageManager)
    val width=drawable.intrinsicWidth.coerceIn(1,192)
    val height=drawable.intrinsicHeight.coerceIn(1,192)
    Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888).also{bitmap->
