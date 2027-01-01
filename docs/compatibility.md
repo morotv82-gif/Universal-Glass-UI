@@ -29,11 +29,11 @@ These are pinned Alpha 0.1 build settings. Re-evaluate them deliberately when up
 
 ## Required runtime probes
 - API and feature availability for blur/rendering effects.
-- Quick Settings tile lifecycle and availability.
+- Quick Settings tile lifecycle and availability (TileService API 24+; user must add the tile).
 - Notification listener enabled state.
 - Overlay permission only if a feature genuinely requires it.
 - Photo Picker / document-provider availability.
-- Wallpaper set/export support.
+- Wallpaper set/export support and the declared SET_WALLPAPER permission.
 - Battery saver and reduced-motion state.
 
 ## Reporting
