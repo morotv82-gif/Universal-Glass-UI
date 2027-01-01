@@ -48,6 +48,7 @@ class ThemeLauncherActivity:ComponentActivity(){
  val prefs=remember{context.getSharedPreferences(ThemeCatalog.PREFS,android.content.Context.MODE_PRIVATE)}
  var themeId by remember{mutableStateOf(prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios"))}
  var searchQuery by remember{mutableStateOf("")}
+ var dockPackages by remember{mutableStateOf(prefs.getString("launcher_dock_packages","").orEmpty().split(",").filter{it.isNotBlank()})}
  var widgetIds by remember{mutableStateOf(prefs.getString("launcher_widget_ids","").orEmpty().split(",").mapNotNull{it.toIntOrNull()})}
  val widgetPicker=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){result->
   val id=result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,-1)?:-1
@@ -97,10 +98,12 @@ class ThemeLauncherActivity:ComponentActivity(){
    Spacer(Modifier.height(10.dp))
    LazyVerticalGrid(columns=GridCells.Fixed(theme.columns),modifier=Modifier.weight(1f),contentPadding=PaddingValues(bottom=16.dp),
     verticalArrangement=Arrangement.spacedBy(18.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-    items(filteredApps,key={it.activityInfo.packageName+"/"+it.activityInfo.name}){app->LauncherAppItem(app,theme)}
+    items(filteredApps,key={it.activityInfo.packageName+"/"+it.activityInfo.name}){app->LauncherAppItem(app,theme,dockPackages.contains(app.activityInfo.packageName),{pkg->dockPackages=if(dockPackages.contains(pkg))dockPackages-pkg else (dockPackages+pkg).distinct().take(5);prefs.edit().putString("launcher_dock_packages",dockPackages.joinToString(",")).apply()})}
    }
-   Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(theme.surface.copy(alpha=0.88f)).padding(horizontal=18.dp,vertical=12.dp),
-    horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
+   if(dockPackages.isNotEmpty())Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(theme.surface.copy(alpha=0.88f)).padding(horizontal=8.dp,vertical=8.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
+    dockPackages.forEach{pkg->val app=apps.firstOrNull{it.activityInfo.packageName==pkg};if(app!=null)TextButton(onClick={context.packageManager.getLaunchIntentForPackage(pkg)?.let{runCatching{context.startActivity(it)}}}){Text(app.loadLabel(context.packageManager).toString().take(9),color=theme.accent,maxLines=1)}}
+   }
+   Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(theme.surface.copy(alpha=0.88f)).padding(horizontal=18.dp,vertical=8.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
     Text("⌕",color=theme.accent,fontSize=24.sp)
     Text(if(searchQuery.isBlank())"كل التطبيقات: ${apps.size}" else "النتائج: ${filteredApps.size}",color=Color.White.copy(alpha=0.8f),fontSize=13.sp)
     TextButton(onClick=openStudio){Text("تخصيص",color=theme.accent)}
@@ -108,7 +111,7 @@ class ThemeLauncherActivity:ComponentActivity(){
   }
  }
 }
-@Composable private fun LauncherAppItem(app:ResolveInfo,theme:DeviceTheme){
+@Composable private fun LauncherAppItem(app:ResolveInfo,theme:DeviceTheme,pinned:Boolean,onPin:(String)->Unit){
  val context=LocalContext.current
  val icon=remember(app.activityInfo.packageName,app.activityInfo.name){
   runCatching{
@@ -130,5 +133,6 @@ class ThemeLauncherActivity:ComponentActivity(){
   }
   Spacer(Modifier.height(5.dp))
   Text(label,color=Color.White,fontSize=10.sp,maxLines=1,textAlign=TextAlign.Center)
+  TextButton(onClick={onPin(app.activityInfo.packageName)},contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp)){Text(if(pinned)"مثبّت ✓" else "+ تثبيت",color=theme.accent,fontSize=9.sp)}
  }
 }
