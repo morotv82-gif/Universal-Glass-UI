@@ -36,3 +36,11 @@ These are the official platform contracts used for feasibility decisions. Re-che
 
 ## Implications for the product
 The project can provide a custom app-owned control center, app widgets, wallpaper composition and official Quick Settings tiles. It cannot replace OEM SystemUI or promise that all OEM quick toggles are controllable by a third-party app. The system lock screen remains under OS control.
+
+
+## On-device subject segmentation
+- Official guide: https://developers.google.com/ml-kit/vision/subject-segmentation/android
+- API reference: https://developers.google.com/android/reference/com/google/mlkit/vision/segmentation/subject/SubjectSegmenter
+- The app uses `com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1` with the foreground bitmap output. This API requires Android API 24+ (the app minimum is API 26), is currently beta, and is delivered as an unbundled model through Google Play services.
+- The model may need to download on first use. The UI must surface initialization/model failures and allow retry. Segmentation is performed on-device after model delivery; selected images are not uploaded by this workflow.
+- Current implementation produces a static depth-style composite (softened background + crisp foreground). It is not a live parallax wallpaper and does not replace the OEM lock-screen depth feature.

@@ -2,15 +2,25 @@ package com.morotv82.universalglass
 
 import android.os.Bundle
 import android.os.Build
+import android.Manifest
+import android.content.Intent
+import android.app.NotificationManager
 import android.app.WallpaperManager
+import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.provider.Settings
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.drawable.Icon
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.core.content.ContextCompat
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -42,6 +52,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import com.morotv82.universalglass.compat.CapabilityReport
 import com.morotv82.universalglass.compat.CapabilityState
 import com.morotv82.universalglass.designsystem.GlassTokens
@@ -176,32 +189,128 @@ private fun HomeScreen(onNavigate: (Screen) -> Unit) {
 
 @Composable
 private fun ControlScreen() {
- var wifi by remember { mutableStateOf(true) }
- var bluetooth by remember { mutableStateOf(false) }
+ val context = LocalContext.current
+ val cameraManager = remember { context.getSystemService(CameraManager::class.java) }
+ val notificationManager = remember { context.getSystemService(NotificationManager::class.java) }
  var torch by remember { mutableStateOf(false) }
- var quiet by remember { mutableStateOf(false) }
+ var quiet by remember {
+  mutableStateOf(notificationManager?.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL)
+ }
+ var status by remember { mutableStateOf("إجراءات النظام تستخدم واجهات Android الرسمية، وبعضها يفتح صفحة الإعدادات.") }
+ val cameraId = remember(cameraManager) {
+  runCatching {
+   cameraManager?.cameraIdList?.firstOrNull { id ->
+    cameraManager.getCameraCharacteristics(id)
+     .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+   }
+  }.getOrNull()
+ }
+
+ fun setTorch(enabled: Boolean) {
+  val manager = cameraManager
+  val id = cameraId
+  if (manager == null || id == null) {
+   status = "هذا الجهاز ما يوفّر فلاش كاميرا يمكن التحكم بيه."
+   return
+  }
+  runCatching { manager.setTorchMode(id, enabled) }
+   .onSuccess {
+    torch = enabled
+    status = if (enabled) "المصباح اليدوي مشتغل." else "المصباح اليدوي مطفأ."
+   }
+   .onFailure { error ->
+    status = "تعذّر تغيير المصباح: ${error.localizedMessage ?: "تحقق من صلاحية الكاميرا أو استخدام تطبيق آخر للفلاش."}"
+   }
+ }
+
+ val cameraPermission = rememberLauncherForActivityResult(
+  ActivityResultContracts.RequestPermission()
+ ) { granted ->
+  if (granted) setTorch(true)
+  else status = "لازم تسمح بصلاحية الكاميرا حتى نتحكم بالفلاش."
+ }
+
+ val dndSettings = rememberLauncherForActivityResult(
+  ActivityResultContracts.StartActivityForResult()
+ ) {
+  val granted = notificationManager?.isNotificationPolicyAccessGranted == true
+  quiet = notificationManager?.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_NONE
+  status = if (granted) "صلاحية عدم الإزعاج صارت متاحة. اضغط المفتاح حتى تغيّر الوضع."
+   else "صلاحية عدم الإزعاج ما انمنحت."
+ }
+
+ fun setQuietMode(enabled: Boolean) {
+  val manager = notificationManager
+  if (manager == null) {
+   status = "خدمة الإشعارات غير متاحة على هذا الجهاز."
+   return
+  }
+  if (!manager.isNotificationPolicyAccessGranted) {
+   status = "افتح إعدادات الوصول إلى عدم الإزعاج وامنح التطبيق الصلاحية."
+   runCatching {
+    dndSettings.launch(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+   }.onFailure {
+    status = "تعذّر فتح إعدادات عدم الإزعاج."
+   }
+   return
+  }
+  runCatching {
+   manager.setInterruptionFilter(
+    if (enabled) NotificationManager.INTERRUPTION_FILTER_NONE
+    else NotificationManager.INTERRUPTION_FILTER_ALL
+   )
+  }.onSuccess {
+   quiet = enabled
+   status = if (enabled) "تم تفعيل عدم الإزعاج." else "تم إيقاف عدم الإزعاج."
+  }.onFailure { error ->
+   status = "تعذّر تغيير وضع عدم الإزعاج: ${error.localizedMessage ?: "خطأ غير معروف"}"
+  }
+ }
+
+ fun openSystemSettings(action: String, fallback: String, description: String) {
+  val primary = Intent(action)
+  val backup = Intent(fallback)
+  runCatching {
+   if (primary.resolveActivity(context.packageManager) != null) context.startActivity(primary)
+   else context.startActivity(backup)
+   status = "فتحنا إعدادات $description. التغيير يتم من صفحة النظام."
+  }.onFailure {
+   status = "ما قدرنا نفتح إعدادات $description."
+  }
+ }
+
  LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
   item {
    Text("مركز التحكم", color = GlassTokens.TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-   Text("لوحة مستقلة لإجراءات التطبيق والاختصارات المدعومة.", color = GlassTokens.TextSecondary, fontSize = 13.sp)
+   Text("اختصارات فعلية ضمن الصلاحيات التي يسمح بيها Android.", color = GlassTokens.TextSecondary, fontSize = 13.sp)
   }
   item {
    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    ToggleTile("Wi-Fi", "شبكة لاسلكية", "⌁", wifi, { wifi = it }, Modifier.weight(1f))
-    ToggleTile("Bluetooth", "اتصال قريب", "ᛒ", bluetooth, { bluetooth = it }, Modifier.weight(1f))
+    ActionTile("Wi-Fi", "إعدادات الشبكة", "⌁", Modifier.weight(1f)) {
+     openSystemSettings("android.settings.panel.action.WIFI", Settings.ACTION_WIFI_SETTINGS, "Wi-Fi")
+    }
+    ActionTile("Bluetooth", "إعدادات الاتصال", "ᛒ", Modifier.weight(1f)) {
+     openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_BLUETOOTH_SETTINGS, "Bluetooth")
+    }
    }
   }
   item {
    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    ToggleTile("Flashlight", "مصباح يدوي", "✦", torch, { torch = it }, Modifier.weight(1f))
-    ToggleTile("Do not disturb", "وضع الهدوء", "◌", quiet, { quiet = it }, Modifier.weight(1f))
+    ToggleTile("Flashlight", "مصباح يدوي", "✦", torch, { enabled ->
+     if (enabled && ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+      cameraPermission.launch(Manifest.permission.CAMERA)
+     } else setTorch(enabled)
+    }, Modifier.weight(1f))
+    ToggleTile("Do not disturb", "وضع الهدوء", "◌", quiet, { setQuietMode(it) }, Modifier.weight(1f))
    }
   }
   item {
    GlassCard(Modifier.fillMaxWidth(), 18.dp) {
-    Text("حدود النموذج", color = GlassTokens.TextPrimary, fontWeight = FontWeight.SemiBold)
+    Text("حالة الإجراءات", color = GlassTokens.TextPrimary, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(6.dp))
-    Text("هذه مفاتيح تجريبية محلية داخل التطبيق حالياً؛ لا تغيّر إعدادات النظام. ربط الإجراءات الفعلية سيستخدم واجهات Android الرسمية وصلاحياتها.", color = GlassTokens.TextSecondary, fontSize = 12.sp, lineHeight = 19.sp)
+    Text(status, color = GlassTokens.TextSecondary, fontSize = 12.sp, lineHeight = 19.sp)
+    Spacer(Modifier.height(8.dp))
+    Text("Wi-Fi وBluetooth يفتحان إعدادات النظام. إذن الكاميرا يُستخدم لتشغيل الفلاش فقط دون التقاط صور. عدم الإزعاج يحتاج منح وصول خاص من إعدادات Android.", color = GlassTokens.TextSecondary, fontSize = 11.sp, lineHeight = 17.sp)
    }
   }
  }
@@ -214,7 +323,10 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
  var crop by remember { mutableStateOf(true) }
  var status by remember { mutableStateOf("اختَر صورة للبدء. ما نطلب صلاحية المعرض بالكامل.") }
  var applying by remember { mutableStateOf(false) }
+ var segmenting by remember { mutableStateOf(false) }
+ var depthBitmap by remember(selectedUri) { mutableStateOf<Bitmap?>(null) }
  val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+  depthBitmap = null
   onPick(uri)
   status = if (uri == null) "ما تم اختيار صورة." else "تم اختيار الصورة؛ المعالجة محلية داخل التطبيق."
  }
@@ -225,14 +337,20 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
   }
  }
  val bitmap = bitmapResult?.getOrNull()
+ val preview = depthBitmap ?: bitmap
+
  Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
   Text("استوديو الخلفيات", color = GlassTokens.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-  Text("اختيار صورة، معاينة قصّها، ثم تطبيقها كخلفية النظام.", color = GlassTokens.TextSecondary, fontSize = 12.sp)
+  Text("افصل العنصر الأمامي بالذكاء الاصطناعي واصنع خلفية بطبقات وعمق بصري.", color = GlassTokens.TextSecondary, fontSize = 12.sp)
   Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
    Button(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
     Text(if (selectedUri == null) "اختيار صورة" else "تغيير الصورة")
    }
-   if (selectedUri != null) OutlinedButton(onClick = { onPick(null); status = "تم إلغاء اختيار الصورة." }) { Text("إزالة") }
+   if (selectedUri != null) OutlinedButton(onClick = {
+    depthBitmap = null
+    onPick(null)
+    status = "تم إلغاء اختيار الصورة."
+   }) { Text("إزالة") }
   }
   Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(24.dp))
    .background(Color(0xFF111A2B)).border(1.dp, GlassTokens.Outline, RoundedCornerShape(24.dp)),
@@ -243,18 +361,70 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
      Spacer(Modifier.height(8.dp))
      Text("صورتك راح تظهر هنا", color = GlassTokens.TextSecondary, fontSize = 12.sp)
     }
-    bitmapResult == null -> CircularProgressIndicator(color = GlassTokens.Accent)
+    bitmapResult == null || segmenting -> CircularProgressIndicator(color = GlassTokens.Accent)
     bitmap == null -> Text("ما قدرنا نقرأ الصورة. جرّب صورة ثانية.", color = GlassTokens.TextSecondary, fontSize = 12.sp)
-    else -> Image(bitmap = bitmap.asImageBitmap(), contentDescription = "معاينة الخلفية المختارة",
-     modifier = Modifier.fillMaxSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
+    preview != null -> Image(bitmap = preview.asImageBitmap(), contentDescription = "معاينة الخلفية", modifier = Modifier.fillMaxSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
    }
   }
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
    FilterChip(selected = crop, onClick = { crop = true }, label = { Text("ملء الشاشة / قص") })
    FilterChip(selected = !crop, onClick = { crop = false }, label = { Text("إظهار الصورة كاملة") })
   }
+  OutlinedButton(
+   onClick = {
+    val source = bitmap
+    if (source == null || segmenting) return@OutlinedButton
+    segmenting = true
+    status = "جارٍ تهيئة نموذج فصل العناصر. أول تشغيل قد يحتاج تنزيل النموذج عبر Google Play services..."
+    val segmenter = SubjectSegmentation.getClient(
+     SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()
+    )
+    segmenter.getInitTask()
+     .addOnSuccessListener {
+      segmenter.process(InputImage.fromBitmap(source, 0))
+       .addOnSuccessListener { result ->
+        val foreground = result.foregroundBitmap
+        if (foreground == null) {
+         status = "النموذج اشتغل لكن ما رجّع طبقة أمامية. جرّب صورة أوضح وبحجم 512×512 أو أكبر."
+         segmenting = false
+         segmenter.close()
+        } else {
+         scope.launch {
+          try {
+           val composed = withContext(Dispatchers.Default) {
+            createDepthComposite(source, foreground)
+           }
+           depthBitmap = composed
+           status = "تم فصل العنصر الأمامي وإنشاء طبقة خلفية ضبابية. تگدر هسه تطبق النتيجة."
+          } catch (error: Exception) {
+           status = "تم فصل العنصر لكن تعذّر تركيب الطبقات: ${error.localizedMessage ?: "قد تكون الصورة كبيرة على الذاكرة المتاحة."}"
+          } finally {
+           segmenting = false
+           segmenter.close()
+          }
+         }
+        }
+       }
+       .addOnFailureListener { error ->
+        status = "فشل فصل العناصر: ${error.localizedMessage ?: "تحقق من Google Play services واتصال الإنترنت لأول تنزيل، ثم أعد المحاولة."}"
+        segmenting = false
+        segmenter.close()
+       }
+     }
+     .addOnFailureListener { error ->
+      status = "النموذج غير جاهز: ${error.localizedMessage ?: "تأكد من تحديث Google Play services واتصال الإنترنت ثم أعد المحاولة."}"
+      segmenting = false
+      segmenter.close()
+     }
+   },
+   enabled = bitmap != null && !segmenting,
+   modifier = Modifier.fillMaxWidth()
+  ) {
+   if (segmenting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+   else Text(if (depthBitmap == null) "فصل العنصر وإضافة تأثير العمق" else "إعادة إنشاء طبقات العمق")
+  }
   Button(onClick = {
-   val source = bitmap
+   val source = preview
    if (source == null) status = "اختَر صورة صالحة أولاً." else {
     val image = if (crop) centerCropToAspect(
      source, context.resources.displayMetrics.widthPixels.toFloat() /
@@ -267,15 +437,39 @@ private fun WallpaperScreen(selectedUri: Uri?, onPick: (Uri?) -> Unit) {
       runCatching { WallpaperManager.getInstance(context).setBitmap(image) }
      }
      applying = false
-     status = result.fold({ "تم تطبيق الخلفية بنجاح." }, { "تعذّر تطبيق الخلفية: ${it.localizedMessage ?: "خطأ غير معروف"}" })
+     status = result.fold(
+      { if (depthBitmap != null) "تم تطبيق الخلفية المركّبة بطبقات العمق." else "تم تطبيق الخلفية بنجاح." },
+      { "تعذّر تطبيق الخلفية: ${it.localizedMessage ?: "خطأ غير معروف"}" }
+     )
     }
    }
-  }, enabled = bitmap != null && !applying, modifier = Modifier.fillMaxWidth()) {
+  }, enabled = preview != null && !applying && !segmenting, modifier = Modifier.fillMaxWidth()) {
    if (applying) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-   else Text("تطبيق كخلفية النظام")
+   else Text(if (depthBitmap != null) "تطبيق خلفية العمق" else "تطبيق كخلفية النظام")
   }
   Text(status, color = GlassTokens.TextSecondary, fontSize = 11.sp, lineHeight = 16.sp)
  }
+}
+
+private fun createDepthComposite(source: Bitmap, foreground: Bitmap): Bitmap {
+ val width = source.width
+ val height = source.height
+ val thumb = Bitmap.createScaledBitmap(source, (width / 24).coerceAtLeast(1), (height / 24).coerceAtLeast(1), true)
+ val blurredBackground = Bitmap.createScaledBitmap(thumb, width, height, true)
+ if (thumb !== blurredBackground && thumb !== source) thumb.recycle()
+ val foregroundLayer = if (foreground.width == width && foreground.height == height) foreground
+  else Bitmap.createScaledBitmap(foreground, width, height, true)
+ val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+ val canvas = Canvas(output)
+ canvas.drawBitmap(blurredBackground, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+ val shadow = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+  setShadowLayer((width * 0.008f).coerceAtLeast(6f), 0f, (height * 0.006f).coerceAtLeast(4f), 0x99000000.toInt())
+ }
+ canvas.drawBitmap(foregroundLayer, 0f, 0f, shadow)
+ canvas.drawBitmap(foregroundLayer, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+ blurredBackground.recycle()
+ if (foregroundLayer !== foreground) foregroundLayer.recycle()
+ return output
 }
 
 private fun centerCropToAspect(source: Bitmap, targetAspect: Float): Bitmap {
@@ -407,7 +601,17 @@ private fun ToggleTile(title: String, subtitle: String, symbol: String, checked:
   Text(symbol, color = if (checked) GlassTokens.Accent else GlassTokens.TextSecondary, fontSize = 24.sp)
   Spacer(Modifier.height(12.dp))
   Text(title, color = GlassTokens.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-  Text(if (checked) "مفعّل كنموذج" else subtitle, color = GlassTokens.TextSecondary, fontSize = 10.sp)
+  Text(if (checked) "مفعّل" else subtitle, color = GlassTokens.TextSecondary, fontSize = 10.sp)
+ }
+}
+
+@Composable
+private fun ActionTile(title: String, subtitle: String, symbol: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+ GlassCard(modifier.height(138.dp).clickable(onClick = onClick), 16.dp) {
+  Text(symbol, color = GlassTokens.Accent, fontSize = 24.sp)
+  Spacer(Modifier.height(12.dp))
+  Text(title, color = GlassTokens.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+  Text(subtitle, color = GlassTokens.TextSecondary, fontSize = 10.sp)
  }
 }
 

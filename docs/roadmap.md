@@ -26,8 +26,10 @@
 ## Phase 3 — Wallpaper Studio
 - [x] Add initial visual preview screen.
 - [x] Implement Photo Picker image import and preview crop modes.
-- [ ] Implement layered wallpaper composition and foreground/background depth separation.
-- [ ] Evaluate local segmentation engines and model licenses.
+- [x] Integrate Google ML Kit Subject Segmentation for foreground/background separation.
+- [x] Generate a static layered composite with softened background and crisp foreground.
+- [ ] Add depth-strength controls and optimize bitmap memory for large source images.
+- [ ] Evaluate model availability and quality across OEMs and Play services configurations.
 - [x] Apply selected image as system wallpaper through WallpaperManager.
 
 ## Phase 4 — System integrations
@@ -35,7 +37,8 @@
 - [x] Add Android 13+ system-mediated request to add the tile, with manual fallback.
 - [ ] Add optional notification listener with privacy controls.
 - [ ] Add widgets.
-- [ ] Implement only system actions exposed through documented APIs/intents.
+- [x] Implement Wi-Fi/Bluetooth settings handoff, flashlight via CameraManager and Do Not Disturb via user-granted notification-policy access.
+- [ ] Add device-specific error handling and verify each action on Poco X6 Pro.
 - [ ] Test permission revocation and OEM differences.
 
 ## Phase 5 — Beta and release

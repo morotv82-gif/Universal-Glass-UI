@@ -28,6 +28,7 @@ dependencies {
  implementation(composeBom)
  implementation("androidx.activity:activity-compose:1.13.0")
  implementation("androidx.core:core-ktx:1.17.0")
+ implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
  implementation("androidx.compose.ui:ui")
  implementation("androidx.compose.ui:ui-tooling-preview")
  implementation("androidx.compose.foundation:foundation")
