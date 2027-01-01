@@ -1,0 +1,101 @@
+package com.morotv82.universalglass
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+class ThemeLauncherActivity:ComponentActivity(){
+ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);enableEdgeToEdge()
+  setContent{LauncherHome(onOpenStudio={startActivity(Intent(this,ThemeStudioActivity::class.java))})}
+ }
+}
+@Composable private fun LauncherHome(onOpenStudio:()->Unit){
+ val context=LocalContext.current
+ val prefs=remember{context.getSharedPreferences(ThemeCatalog.PREFS,android.content.Context.MODE_PRIVATE)}
+ var themeId by remember{mutableStateOf(prefs.getString(ThemeCatalog.KEY_ACTIVE_THEME,"ios"))}
+ val theme=ThemeCatalog.get(themeId)
+ val apps=remember{
+  val intent=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+  val results:List<ResolveInfo>=if(android.os.Build.VERSION.SDK_INT>=33)
+   context.packageManager.queryIntentActivities(intent,PackageManager.ResolveInfoFlags.of(0))
+  else {
+   @Suppress("DEPRECATION")
+   context.packageManager.queryIntentActivities(intent,0)
+  }
+  results.sortedBy{it.loadLabel(context.packageManager).toString().lowercase()}
+ }
+ MaterialTheme(colorScheme=darkColorScheme(background=theme.background,surface=theme.surface,primary=theme.accent,onBackground=Color.White,onSurface=Color.White)){
+  Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(theme.background,theme.surface.copy(alpha=0.95f)))).padding(horizontal=16.dp,vertical=12.dp)){
+   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+    Column(Modifier.weight(1f)){
+     Text(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),color=Color.White,fontSize=38.sp,fontWeight=FontWeight.Light)
+     Text(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM")),color=Color.White.copy(alpha=0.72f),fontSize=12.sp)
+    }
+    TextButton(onClick=onOpenStudio){Text("الثيمات",color=theme.accent)}
+   }
+   Spacer(Modifier.height(20.dp))
+   Text("تطبيقاتك",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
+   Spacer(Modifier.height(12.dp))
+   LazyVerticalGrid(columns=GridCells.Fixed(theme.columns),modifier=Modifier.weight(1f),contentPadding=PaddingValues(bottom=16.dp),
+    verticalArrangement=Arrangement.spacedBy(18.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    items(apps,key={it.activityInfo.packageName+"/"+it.activityInfo.name}){app->LauncherAppItem(app,theme)}
+   }
+   Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(theme.surface.copy(alpha=0.88f)).padding(horizontal=18.dp,vertical=12.dp),
+    horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
+    Text("⌕",color=theme.accent,fontSize=24.sp)
+    Text("بحث التطبيقات",color=Color.White.copy(alpha=0.8f),fontSize=13.sp)
+    TextButton(onClick=onOpenStudio){Text("تخصيص",color=theme.accent)}
+   }
+  }
+ }
+}
+@Composable private fun LauncherAppItem(app:ResolveInfo,theme:DeviceTheme){
+ val context=LocalContext.current
+ val icon=remember(app.activityInfo.packageName,app.activityInfo.name){
+  runCatching{
+   val drawable=app.loadIcon(context.packageManager)
+   val width=drawable.intrinsicWidth.coerceIn(1,192)
+   val height=drawable.intrinsicHeight.coerceIn(1,192)
+   Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888).also{bitmap->
+    val canvas=Canvas(bitmap);drawable.setBounds(0,0,width,height);drawable.draw(canvas)
+   }
+  }.getOrNull()
+ }
+ val label=remember(app){app.loadLabel(context.packageManager).toString()}
+ Column(Modifier.fillMaxWidth().clickable{
+  val launch=context.packageManager.getLaunchIntentForPackage(app.activityInfo.packageName)
+  if(launch!=null)runCatching{context.startActivity(launch)}
+ },horizontalAlignment=Alignment.CenterHorizontally){
+  Box(Modifier.size(58.dp).clip(RoundedCornerShape(theme.iconShape.dp)).background(theme.surface.copy(alpha=0.8f)),contentAlignment=Alignment.Center){
+   if(icon!=null)Image(icon.asImageBitmap(),contentDescription=label,modifier=Modifier.fillMaxSize().padding(7.dp))
+  }
+  Spacer(Modifier.height(5.dp))
+  Text(label,color=Color.White,fontSize=10.sp,maxLines=1,textAlign=TextAlign.Center)
+ }
+}
