@@ -2,7 +2,13 @@ package com.morotv82.universalglass
 
 import android.os.Bundle
 import android.os.Build
+import android.Manifest
+import android.app.NotificationManager
 import android.app.WallpaperManager
+import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.provider.Settings
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Context
@@ -11,6 +17,7 @@ import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.core.content.ContextCompat
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -176,32 +183,128 @@ private fun HomeScreen(onNavigate: (Screen) -> Unit) {
 
 @Composable
 private fun ControlScreen() {
- var wifi by remember { mutableStateOf(true) }
- var bluetooth by remember { mutableStateOf(false) }
+ val context = LocalContext.current
+ val cameraManager = remember { context.getSystemService(CameraManager::class.java) }
+ val notificationManager = remember { context.getSystemService(NotificationManager::class.java) }
  var torch by remember { mutableStateOf(false) }
- var quiet by remember { mutableStateOf(false) }
+ var quiet by remember {
+  mutableStateOf(notificationManager?.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_NONE)
+ }
+ var status by remember { mutableStateOf("إجراءات النظام تستخدم واجهات Android الرسمية، وبعضها يفتح صفحة الإعدادات.") }
+ val cameraId = remember(cameraManager) {
+  runCatching {
+   cameraManager?.cameraIdList?.firstOrNull { id ->
+    cameraManager.getCameraCharacteristics(id)
+     .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+   }
+  }.getOrNull()
+ }
+
+ fun setTorch(enabled: Boolean) {
+  val manager = cameraManager
+  val id = cameraId
+  if (manager == null || id == null) {
+   status = "هذا الجهاز ما يوفّر فلاش كاميرا يمكن التحكم بيه."
+   return
+  }
+  runCatching { manager.setTorchMode(id, enabled) }
+   .onSuccess {
+    torch = enabled
+    status = if (enabled) "المصباح اليدوي مشتغل." else "المصباح اليدوي مطفأ."
+   }
+   .onFailure { error ->
+    status = "تعذّر تغيير المصباح: ${error.localizedMessage ?: "تحقق من صلاحية الكاميرا أو استخدام تطبيق آخر للفلاش."}"
+   }
+ }
+
+ val cameraPermission = rememberLauncherForActivityResult(
+  ActivityResultContracts.RequestPermission()
+ ) { granted ->
+  if (granted) setTorch(true)
+  else status = "لازم تسمح بصلاحية الكاميرا حتى نتحكم بالفلاش."
+ }
+
+ val dndSettings = rememberLauncherForActivityResult(
+  ActivityResultContracts.StartActivityForResult()
+ ) {
+  val granted = notificationManager?.isNotificationPolicyAccessGranted == true
+  quiet = notificationManager?.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_NONE
+  status = if (granted) "صلاحية عدم الإزعاج صارت متاحة. اضغط المفتاح حتى تغيّر الوضع."
+   else "صلاحية عدم الإزعاج ما انمنحت."
+ }
+
+ fun setQuietMode(enabled: Boolean) {
+  val manager = notificationManager
+  if (manager == null) {
+   status = "خدمة الإشعارات غير متاحة على هذا الجهاز."
+   return
+  }
+  if (!manager.isNotificationPolicyAccessGranted) {
+   status = "افتح إعدادات الوصول إلى عدم الإزعاج وامنح التطبيق الصلاحية."
+   runCatching {
+    dndSettings.launch(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+   }.onFailure {
+    status = "تعذّر فتح إعدادات عدم الإزعاج."
+   }
+   return
+  }
+  runCatching {
+   manager.setInterruptionFilter(
+    if (enabled) NotificationManager.INTERRUPTION_FILTER_NONE
+    else NotificationManager.INTERRUPTION_FILTER_ALL
+   )
+  }.onSuccess {
+   quiet = enabled
+   status = if (enabled) "تم تفعيل عدم الإزعاج." else "تم إيقاف عدم الإزعاج."
+  }.onFailure { error ->
+   status = "تعذّر تغيير وضع عدم الإزعاج: ${error.localizedMessage ?: "خطأ غير معروف"}"
+  }
+ }
+
+ fun openSystemSettings(action: String, fallback: String, description: String) {
+  val primary = Intent(action)
+  val backup = Intent(fallback)
+  runCatching {
+   if (primary.resolveActivity(context.packageManager) != null) context.startActivity(primary)
+   else context.startActivity(backup)
+   status = "فتحنا إعدادات $description. التغيير يتم من صفحة النظام."
+  }.onFailure {
+   status = "ما قدرنا نفتح إعدادات $description."
+  }
+ }
+
  LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
   item {
    Text("مركز التحكم", color = GlassTokens.TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-   Text("لوحة مستقلة لإجراءات التطبيق والاختصارات المدعومة.", color = GlassTokens.TextSecondary, fontSize = 13.sp)
+   Text("اختصارات فعلية ضمن الصلاحيات التي يسمح بيها Android.", color = GlassTokens.TextSecondary, fontSize = 13.sp)
   }
   item {
    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    ToggleTile("Wi-Fi", "شبكة لاسلكية", "⌁", wifi, { wifi = it }, Modifier.weight(1f))
-    ToggleTile("Bluetooth", "اتصال قريب", "ᛒ", bluetooth, { bluetooth = it }, Modifier.weight(1f))
+    ActionTile("Wi-Fi", "إعدادات الشبكة", "⌁", Modifier.weight(1f)) {
+     openSystemSettings(Settings.Panel.ACTION_WIFI, Settings.ACTION_WIFI_SETTINGS, "Wi-Fi")
+    }
+    ActionTile("Bluetooth", "إعدادات الاتصال", "ᛒ", Modifier.weight(1f)) {
+     openSystemSettings(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_BLUETOOTH_SETTINGS, "Bluetooth")
+    }
    }
   }
   item {
    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    ToggleTile("Flashlight", "مصباح يدوي", "✦", torch, { torch = it }, Modifier.weight(1f))
-    ToggleTile("Do not disturb", "وضع الهدوء", "◌", quiet, { quiet = it }, Modifier.weight(1f))
+    ToggleTile("Flashlight", "مصباح يدوي", "✦", torch, { enabled ->
+     if (enabled && ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+      cameraPermission.launch(Manifest.permission.CAMERA)
+     } else setTorch(enabled)
+    }, Modifier.weight(1f))
+    ToggleTile("Do not disturb", "وضع الهدوء", "◌", quiet, { setQuietMode(it) }, Modifier.weight(1f))
    }
   }
   item {
    GlassCard(Modifier.fillMaxWidth(), 18.dp) {
-    Text("حدود النموذج", color = GlassTokens.TextPrimary, fontWeight = FontWeight.SemiBold)
+    Text("حالة الإجراءات", color = GlassTokens.TextPrimary, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(6.dp))
-    Text("هذه مفاتيح تجريبية محلية داخل التطبيق حالياً؛ لا تغيّر إعدادات النظام. ربط الإجراءات الفعلية سيستخدم واجهات Android الرسمية وصلاحياتها.", color = GlassTokens.TextSecondary, fontSize = 12.sp, lineHeight = 19.sp)
+    Text(status, color = GlassTokens.TextSecondary, fontSize = 12.sp, lineHeight = 19.sp)
+    Spacer(Modifier.height(8.dp))
+    Text("Wi-Fi وBluetooth يفتحان إعدادات النظام. الفلاش يحتاج إذن الكاميرا، وعدم الإزعاج يحتاج منح وصول خاص من إعدادات Android.", color = GlassTokens.TextSecondary, fontSize = 11.sp, lineHeight = 17.sp)
    }
   }
  }
@@ -408,6 +511,16 @@ private fun ToggleTile(title: String, subtitle: String, symbol: String, checked:
   Spacer(Modifier.height(12.dp))
   Text(title, color = GlassTokens.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
   Text(if (checked) "مفعّل كنموذج" else subtitle, color = GlassTokens.TextSecondary, fontSize = 10.sp)
+ }
+}
+
+@Composable
+private fun ActionTile(title: String, subtitle: String, symbol: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+ GlassCard(modifier.height(138.dp).clickable(onClick = onClick), 16.dp) {
+  Text(symbol, color = GlassTokens.Accent, fontSize = 24.sp)
+  Spacer(Modifier.height(12.dp))
+  Text(title, color = GlassTokens.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+  Text(subtitle, color = GlassTokens.TextSecondary, fontSize = 10.sp)
  }
 }
 
