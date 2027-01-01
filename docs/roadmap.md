@@ -35,7 +35,8 @@
 - [x] Add Android 13+ system-mediated request to add the tile, with manual fallback.
 - [ ] Add optional notification listener with privacy controls.
 - [ ] Add widgets.
-- [ ] Implement only system actions exposed through documented APIs/intents.
+- [x] Implement Wi-Fi/Bluetooth settings handoff, flashlight via CameraManager and Do Not Disturb via user-granted notification-policy access.
+- [ ] Add device-specific error handling and verify each action on Poco X6 Pro.
 - [ ] Test permission revocation and OEM differences.
 
 ## Phase 5 — Beta and release
